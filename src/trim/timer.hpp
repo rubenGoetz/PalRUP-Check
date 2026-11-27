@@ -52,6 +52,6 @@ class TrimTimer : Timer {
 public:
     ~TrimTimer() {
         std::chrono::duration<double> runtime = std::chrono::system_clock::now() - _start;
-        LOG("Trimming took %f ns", runtime.count());
+        LOG("Trimming took %f s", runtime.count());
     };
 };
