@@ -130,9 +130,11 @@ plots.plot_tight_square(dfs=dfs_filtered_16node,
 
 #dfs_filtered_1node[0].to_csv('jsat_filtered.csv')
 
-table = pd.DataFrame({'Mode': ['d', 'c', 'D', 'l']})
+table = pd.DataFrame({'Mode': ['d/b', 'c', 'D', 'l']})
 table['1x48 k-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in dfs_filtered_1node ]
+table['1x48 p-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in [ df[df['success_palrup'] == True] for df in [dfs[1]['p']['b']] ] ] + (['-'] * 3)
 table['16x48 k-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in dfs_filtered_16node ]
+table['16x48 p-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in [ df[df['success_palrup'] == True] for df in [dfs[16]['p']['b']] ] ] + (['-'] * 3)
 print('Table gm overhead:')
 print(table.transpose().astype(str).to_latex())
 

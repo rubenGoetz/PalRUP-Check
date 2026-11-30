@@ -66,7 +66,21 @@ for instance in instances:
 
         # add meta info
         data_per_job[job][INSTANCE_ID].append(instance)
-        data_per_job[job][RUNTIME_CHECK].append(get_checking_time(f"{job_path}/0/palrup.out"))
+        ## TODO: make distinction for convert
+        if job[0] == 'c':
+            process_log_paths = glob.glob(f"{job_path}/*/palrup.out")
+            max_runtime = 0
+            for process_log_path in process_log_paths:
+                with open(process_log_path) as file:
+                    log = file.read()
+                    res = re.search(GLOB_WC_TIME, log)
+                    if res:
+                        runtime_check = float(res[1])
+                        if runtime_check > max_runtime:
+                            max_runtime = float(res[1])
+            data_per_job[job][RUNTIME_CHECK].append(max_runtime)
+        else:
+            data_per_job[job][RUNTIME_CHECK].append(get_checking_time(f"{job_path}/0/palrup.out"))
         data_per_job[job][RUNTIME_VALIDATE].append(get_validation_time(f"{job_path}/pals/0/0.out"))
         data_per_job[job][SUCCESS_PALRUP].append(get_single_success_palrup(job_path))
 
@@ -111,9 +125,11 @@ for instance in instances:
             data_per_job[job][WAITTIME_REDISTRIBUTE].append(0)
             data_per_job[job][WAITTIME_CONFIRM].append(0)
 
-df_solving['instance_id'] = df_solving['instance_id'].astype(int)
-df_solving = df_solving.sort_values(by='instance_id')
-df_solving.to_csv(f"{logs_path}/qresults-solve.csv", index=False)
+#df_solving['instance_id'] = df_solving['instance_id'].astype(int)
+#df_solving = df_solving.sort_values(by='instance_id')
+#df_solving.to_csv(f"{logs_path}/qresults-solve.csv", index=False)
+df_solving = pd.read_csv(f"{logs_path}/qresults-solve.csv")
+
 for job in data_per_job:
     df = pd.DataFrame(data_per_job[job])
     df['instance_id'] = df['instance_id'].astype(int)
