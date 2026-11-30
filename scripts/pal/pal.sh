@@ -146,6 +146,41 @@ check_res() {
 }
 
 finish() {
+
+    # validate checking procedure distributed via a binary tree by checking childrens .check_ok
+    val_start=$(date +%s.%N)
+    child_id=$((($id*2)+1))
+    child_paths=()
+    if (( $child_id < $num_solvers )); then child_paths+=("$working_path/$(($child_id/$root_ceil))/$child_id/"); fi
+    if (( $(($child_id+1)) < $num_solvers )); then child_paths+=("$working_path/$((($child_id+1)/$root_ceil))/$(($child_id+1))/"); fi
+    
+    if [[ ${#child_paths[@]} -eq 0 ]]; then
+        # validate self
+        if [[ -d "$working_path/$dir_hierarchy/$id/.check_ok" ]]; then
+            mkdir "$working_path/$dir_hierarchy/$id/.valid"
+        fi
+    else
+        # wait for children
+        start=$(date +%s.%N)
+        echo "wait until children are finished.." &>> "$log"
+        until [[ $(find -O3 ${child_paths[@]} -name .done 2>/dev/null | wc -l) -eq ${#child_paths[@]} ]]; do
+            check_timeout "wait until children are finished.."
+            sleep 0.1;
+        done
+        end=$(date +%s.%N)
+        elapsed=$( echo "$end - $start" | bc )
+        echo "VAL_WC_WAIT_TIME=$elapsed" &>> "$log"
+    
+        # validate self and children
+        if [[ -d "$working_path/$dir_hierarchy/$id/.check_ok" && $(find -O3 ${child_paths[@]} -name .valid 2>/dev/null | wc -l) -eq ${#child_paths[@]} ]]; then
+            mkdir "$working_path/$dir_hierarchy/$id/.valid"
+            echo "VALIDATED self & children" &>> "$log"
+        fi
+    fi
+    val_end=$(date +%s.%N)
+    val_elapsed=$( echo "$val_end - $val_start" | bc )
+    echo "VAL_WC_TIME=$val_elapsed" &>> "$log"
+
     # leave marker, that execution is finished
     mkdir $working_path/$dir_hierarchy/$id/.done
     print_glob_time
@@ -397,39 +432,5 @@ else
     echo "Skip last pass" &>> "$log"
     finish
 fi
-
-# validate checking procedure distributed via a binary tree by checking childrens .check_ok
-val_start=$(date +%s.%N)
-child_id=$((($id*2)+1))
-child_paths=()
-if (( $child_id < $num_solvers )); then child_paths+=("$working_path/$(($child_id/$root_ceil))/$child_id/"); fi
-if (( $(($child_id+1)) < $num_solvers )); then child_paths+=("$working_path/$((($child_id+1)/$root_ceil))/$(($child_id+1))/"); fi
-
-if [[ ${#child_paths[@]} -eq 0 ]]; then
-    # validate self
-    if [[ -d "$working_path/$dir_hierarchy/$id/.check_ok" ]]; then
-        mkdir "$working_path/$dir_hierarchy/$id/.valid"
-    fi
-else
-    # wait for children
-    start=$(date +%s.%N)
-    echo "wait until children are finished.." &>> "$log"
-    until [[ $(find -O3 ${child_paths[@]} -name .done 2>/dev/null | wc -l) -eq ${#child_paths[@]} ]]; do
-        check_timeout "wait until children are finished.."
-        sleep 0.1;
-    done
-    end=$(date +%s.%N)
-    elapsed=$( echo "$end - $start" | bc )
-    echo "VAL_WC_WAIT_TIME=$elapsed" &>> "$log"
-
-    # validate self and children
-    if [[ -d "$working_path/$dir_hierarchy/$id/.check_ok" && $(find -O3 ${child_paths[@]} -name .valid 2>/dev/null | wc -l) -eq ${#child_paths[@]} ]]; then
-        mkdir "$working_path/$dir_hierarchy/$id/.valid"
-        echo "VALIDATED self & children" &>> "$log"
-    fi
-fi
-val_end=$(date +%s.%N)
-val_elapsed=$( echo "$val_end - $val_start" | bc )
-echo "VAL_WC_TIME=$val_elapsed" &>> "$log"
 
 finish
