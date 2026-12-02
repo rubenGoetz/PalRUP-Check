@@ -13,8 +13,16 @@
 ##
 ##################
 
+glob_start=$(date +%s.%N)
+print_glob_time() {
+    glob_end=$(date +%s.%N)
+    elapsed=$( echo "$glob_end - $glob_start" | bc )
+    echo "GLOB_WC_TIME=$elapsed" &>> "$log"
+}
+
 handle_sigterm() {
     echo "caught SIGTERM - TERMINATE" &>> "$log"
+    print_glob_time
     exit 1
 }
 trap 'handle_sigterm' SIGTERM
@@ -90,13 +98,6 @@ done
 
 # Adapt convert option
 if [[ $convert -eq 1 && $full_check -eq 0 ]]; then convert=2; fi
-
-glob_start=$(date +%s.%N)
-print_glob_time() {
-    glob_end=$(date +%s.%N)
-    elapsed=$( echo "$glob_end - $glob_start" | bc )
-    echo "GLOB_WC_TIME=$elapsed" &>> "$log"
-}
 
 check_timeout() {
     curr_time=$(date +%s.%N)
