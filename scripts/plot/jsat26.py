@@ -43,8 +43,8 @@ dfs[16]['p']['b'] = pd.read_csv('qresults-16pb.csv')
 
 # TODO: swpa for correct data
 cadical_columns = ['name', 'result', 'runtime_solve', 'proof_bytes', 'runtime_check']
-dfs[1]['c']['s'] = pd.read_csv('qresults-cadical-solve-1node.txt', sep=' ', names=['name', 'result', 'runtime_solve'], header=None)
-dfs[16]['c']['s'] = pd.read_csv('qresults-cadical-solve-16node.txt', sep=' ', names=['name', 'result', 'runtime_solve'], header=None)
+baseline_1 = pd.read_csv('qresults-cadical-solve-1node.txt', sep=' ', names=['name', 'result', 'runtime_solve'], header=None)
+baseline_16 = pd.read_csv('qresults-cadical-solve-16node.txt', sep=' ', names=['name', 'result', 'runtime_solve'], header=None)
 
 palrup_columns = ['name', 'result', 'runtime_solve', 'runtime_check', 'runtime_val', 'success_palrup', 'runtime_lc', 'runtime_redist', 'runtime_con', 'waittime_lc', 'waittime_redist', 'waittime_con', 'proof_bytes', 'proxy_bytes', 'import_bytes', 'palrup_bytes_iqr', 'proxy_bytes_iqr', 'import_bytes_iqr']
 dtype_map = {'proof_bytes': 'Int64'}
@@ -69,7 +69,7 @@ def par2(df, timeout=300, N=400):
     return res
 
 
-# Table 1
+# Table 3
 table_dfs = [dfs[1]['k']['d'], dfs[1]['k']['l'], dfs[1]['p']['b'], dfs[16]['k']['d'], dfs[16]['k']['l'], dfs[16]['p']['b']]
 table = pd.DataFrame({'Solver': ['k-PalRUP 1 node (blind)', 'k-PalRUP 1 node (elaborated)', 'p-PalRUP 1 node (non homogeneous)', 'k-PalRUP 16 node (blind)', 'k-PalRUP 16 node (elaborated)','p-PalRUP 16 node (non homogeneous)']})
 table['#'] = [ len(df[df['palrup_bytes'].notnull()]) for df in table_dfs ]
@@ -78,14 +78,13 @@ table['median'] = [ round(stats.median(df[df['palrup_bytes'].notnull()]['palrup_
 table['mean'] = [ round(stats.mean(df[df['palrup_bytes'].notnull()]['palrup_bytes']) / (1024**3), 1) for df in table_dfs ]
 table['p90'] = [ round(stats.quantiles(df[df['palrup_bytes'].notnull()]['palrup_bytes'], n=10)[-1] / (1024**3), 1) for df in table_dfs ]
 table['max'] = [ round(max(df[df['palrup_bytes'].notnull()]['palrup_bytes']) / (1024**3), 1) for df in table_dfs ]
-print('Table 1:')
+print('Table 3:')
 print(table.astype(str).to_latex())
 
-plots.plot_CDF(dfs=[dfs[16]['p']['s'], dfs[16]['k']['s'], dfs[16]['c']['s'], dfs[1]['p']['s'], dfs[1]['k']['s'], dfs[1]['c']['s']],
+# Fig.8 left (plot)
+plots.plot_CDF(dfs=[dfs[16]['p']['s'], dfs[16]['k']['s'], baseline_16, dfs[1]['p']['s'], dfs[1]['k']['s'], baseline_1],
                labels=['p-PalRUP-16', 'k-PalRUP-16', 'MallobSat-16', 'p-PalRUP-1', 'k-PalRUP-1', 'MallobSat-1'],
-               #line_styles=['-', '--', ':', '-', '--', ':', '-.'],
                line_styles=['--', '-', ':'],
-               #colors=['black', 'tab:red', 'tab:orange', 'tab:orange', 'darkblue', 'tab:blue', 'tab:blue', 'black'],
                colors=['tab:red', 'tab:orange', 'black', 'darkblue', 'tab:blue', 'black'],
                xlim=300,
                ylim=400,
@@ -94,21 +93,20 @@ plots.plot_CDF(dfs=[dfs[16]['p']['s'], dfs[16]['k']['s'], dfs[16]['c']['s'], dfs
                show=SHOW,
                filename='fullsolvingcdf-drup.pdf')
 
-# Fig. 4 right (Table)
-#dfs = [cadical_solve_1, cadical_solve_16, cadical_lrat, mono_1, mono_16, palrup_1, palrup_16, palrup_64]
-table_dfs = [dfs[1]['k']['s'], dfs[1]['p']['s'], dfs[16]['k']['s'], dfs[16]['p']['s']]
-table = pd.DataFrame({'Setup': ['1x48', '1x48', '16x48', '16x48'],
-                      'Solver': ['k-PalRUP', 'p-PalRUP']*2})
+# Fig. 8 right (table)
+table_dfs = [baseline_1, dfs[1]['k']['s'], dfs[1]['p']['s'], baseline_16, dfs[16]['k']['s'], dfs[16]['p']['s']]
+table = pd.DataFrame({'Setup': ['1x48']*3 + ['16x48']*3,
+                      'Solver': ['MallobSat', 'k-PalRUP', 'p-PalRUP']*2})
 table['ALL #'] = [ len(df[df['result'].notnull()]) for df in table_dfs ]
 table['ALL PAR'] = [ round(par2(df)['ALL'], 1) for df in table_dfs ]
 table['SAT #'] = [ len(df[df['result'] == 'SATISFIABLE']) for df in table_dfs ]
 table['SAT PAR'] = [ round(par2(df)['SAT'], 1) for df in table_dfs ]
 table['UNSAT #'] = [ len(df[df['result'] == 'UNSATISFIABLE']) for df in table_dfs ]
 table['UNSAT PAR'] = [ round(par2(df)['UNSAT'], 1) for df in table_dfs ]
-print('Table in Fig. 5:')
+print('Table in Fig. 8:')
 print(table.astype(str).to_latex())
 
-
+# Fig. 9 (a)
 dfs_filtered_1node_k  = [ df[df['success_palrup'] ==  True] for df in [dfs[1]['k']['d']] ]
 dfs_filtered_1node_k += [ df[df['success_palrup'] != False] for df in [dfs[1]['k']['c']] ]
 dfs_filtered_1node_k += [ df[df['success_palrup'] ==  True] for df in [dfs[1]['k']['D']] ]
@@ -122,6 +120,7 @@ plots.plot_tight_square(dfs=dfs_filtered_1node_k,
                         show=SHOW,
                         filename='square_plot_1node_kissat.pdf')
 
+# Fig. 9 (b)
 dfs_filtered_16node_k  = [ df[df['success_palrup'] ==  True] for df in [dfs[16]['k']['d']] ]
 dfs_filtered_16node_k += [ df[df['success_palrup'] != False] for df in [dfs[16]['k']['c']] ]
 dfs_filtered_16node_k += [ df[df['success_palrup'] ==  True] for df in [dfs[16]['k']['D']] ]
@@ -135,9 +134,9 @@ plots.plot_tight_square(dfs=dfs_filtered_16node_k,
                         show=SHOW,
                         filename='square_plot_16node_kissat.pdf')
 
+# Fig. 9 (c)
 dfs_filtered_1node_p  = [ df[df['success_palrup'] == True] for df in [dfs[1]['p']['b']] ]
 dfs_filtered_16node_p  = [ df[df['success_palrup'] == True] for df in [dfs[16]['p']['b']] ]
-
 plots.plot_tight_square(dfs=dfs_filtered_1node_p + dfs_filtered_16node_p,
                         labels=['p-Kissat-1', 'p-Kissat-16'],
                         marks=['.', '+'],
@@ -147,12 +146,13 @@ plots.plot_tight_square(dfs=dfs_filtered_1node_p + dfs_filtered_16node_p,
                         show=SHOW,
                         filename='square_plot_portfolio.pdf')
 
+# Table 4
 table = pd.DataFrame({'Mode': ['d/b', 'c', 'D', 'l']})
 table['1x48 k-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in dfs_filtered_1node_k ]
 table['1x48 p-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in dfs_filtered_1node_p ] + (['-'] * 3)
 table['16x48 k-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in dfs_filtered_16node_k ]
 table['16x48 p-PalRUP'] = [ round(stats.geometric_mean([ x/y for x,y in zip(df['runtime_check'], df['runtime_solve']) ]), 2) for df in dfs_filtered_16node_p ] + (['-'] * 3)
-print('Table gm overhead:')
+print('Table 4:')
 print(table.transpose().astype(str).to_latex())
 
 tmp = dfs_filtered_16node_k[3]
@@ -162,7 +162,7 @@ tmp = tmp[tmp['runtime_solve'] > 10]
 print('gm runtime l 16x48 k-PalRUP > 10s:', round(stats.geometric_mean([ x/y for x,y in zip(tmp['runtime_check'], tmp['runtime_solve']) ]), 2))
 
 
-# checking end2end
+# Fig. 10
 drup_e2e_1node = pd.DataFrame({'runtime_end2end': [ x+y for x,y in zip(dfs[1]['k']['d']['runtime_solve'], dfs[1]['k']['d']['runtime_check']) ]})
 conv_e2e_1node = pd.DataFrame({'runtime_end2end': [ x+y+z for x,y,z in zip(dfs[1]['k']['d']['runtime_solve'], dfs[1]['k']['c']['runtime_check'], dfs[1]['k']['l']['runtime_check']) ]})
 
