@@ -81,6 +81,8 @@ static void add_str(char* dest, size_t* dest_cap, const char* src) {
     if (!src) return;
     // double length of dest if necessary
     if (strlen(dest) + strlen(src) > *dest_cap) {
+        // TODO: make sure the buffer is grown big enouh
+        // TODO: check wheather long paths can make problems elsewhere
         *dest_cap = *dest_cap * 2;
         char new_dest[*dest_cap];
         memcpy(new_dest, src, strlen(dest));
