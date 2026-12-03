@@ -48,6 +48,7 @@ def plot_CDF(dfs, labels,
              ylim=None,
              show=False,
              legend_spacing=0,
+             xtick_distance=60,
              square=True,
              filename=None):
     if len(dfs) != len(labels):
@@ -86,7 +87,7 @@ def plot_CDF(dfs, labels,
     
     plt.xlabel('Runtime $t$ in s')
     plt.ylabel('\# solved instances in $\leq t$')
-    plt.xticks(range(0, math.ceil(xmax+1), 60))
+    plt.xticks(range(0, math.ceil(xmax+1), xtick_distance))
     plt.grid()
     plt.legend(labelspacing=legend_spacing)
     plt.tight_layout()

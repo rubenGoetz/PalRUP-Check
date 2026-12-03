@@ -125,10 +125,10 @@ for instance in instances:
             data_per_job[job][WAITTIME_REDISTRIBUTE].append(0)
             data_per_job[job][WAITTIME_CONFIRM].append(0)
 
-#df_solving['instance_id'] = df_solving['instance_id'].astype(int)
-#df_solving = df_solving.sort_values(by='instance_id')
-#df_solving.to_csv(f"{logs_path}/qresults-solve.csv", index=False)
-df_solving = pd.read_csv(f"{logs_path}/qresults-solve.csv")
+df_solving['instance_id'] = df_solving['instance_id'].astype(int)
+df_solving = df_solving.sort_values(by='instance_id')
+df_solving.to_csv(f"{logs_path}/qresults-solve.csv", index=False)
+#df_solving = pd.read_csv(f"{logs_path}/qresults-solve.csv")
 
 for job in data_per_job:
     df = pd.DataFrame(data_per_job[job])
