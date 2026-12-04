@@ -72,9 +72,6 @@ int main(int argc, char *argv[]) {
                 std::cout << "NON_CORE:" << non_core << std::endl;
             }
         }
-                
-            
-        //LOG("UNSAT CORE: %s", unsat_core_string.c_str());
     }
 
 
