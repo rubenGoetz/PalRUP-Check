@@ -42,9 +42,8 @@ dfs[16]['p']['s'] = pd.read_csv('qresults-16ps.csv')
 dfs[16]['p']['b'] = pd.read_csv('qresults-16pb.csv')
 
 # TODO: swpa for correct data
-cadical_columns = ['name', 'result', 'runtime_solve', 'proof_bytes', 'runtime_check']
-baseline_1 = pd.read_csv('qresults-cadical-solve-1node.txt', sep=' ', names=['name', 'result', 'runtime_solve'], header=None)
-baseline_16 = pd.read_csv('qresults-cadical-solve-16node.txt', sep=' ', names=['name', 'result', 'runtime_solve'], header=None)
+baseline_1 = pd.read_csv('qresults-baseline1.csv')
+baseline_16 = pd.read_csv('qresults-baseline16.csv')
 
 palrup_columns = ['name', 'result', 'runtime_solve', 'runtime_check', 'runtime_val', 'success_palrup', 'runtime_lc', 'runtime_redist', 'runtime_con', 'waittime_lc', 'waittime_redist', 'waittime_con', 'proof_bytes', 'proxy_bytes', 'import_bytes', 'palrup_bytes_iqr', 'proxy_bytes_iqr', 'import_bytes_iqr']
 dtype_map = {'proof_bytes': 'Int64'}
@@ -85,13 +84,23 @@ print(table.astype(str).to_latex())
 plots.plot_CDF(dfs=[dfs[16]['p']['s'], dfs[16]['k']['s'], baseline_16, dfs[1]['p']['s'], dfs[1]['k']['s'], baseline_1],
                labels=['p-PalRUP-16', 'k-PalRUP-16', 'MallobSat-16', 'p-PalRUP-1', 'k-PalRUP-1', 'MallobSat-1'],
                line_styles=['--', '-', ':'],
-               colors=['tab:red', 'tab:orange', 'black', 'darkblue', 'tab:blue', 'black'],
+               colors=['tab:red', 'tab:orange', 'tab:brown', 'darkblue', 'tab:blue', 'tab:purple'],
                xlim=300,
                ylim=400,
                figsize=[2.8, 3],
                square=False,
                show=SHOW,
                filename='fullsolvingcdf-drup.pdf')
+
+gm_1 = baseline_1.rename(columns={'runtime_solve': 'runtime_baseline'}).merge(dfs[1]['k']['s'].rename(columns={'runtime_solve': 'runtime_logging'}), on=['instance_id', 'name', 'result'])
+gm_1 = gm_1[gm_1['result'].notnull()]
+gm_16 = baseline_16.rename(columns={'runtime_solve': 'runtime_baseline'}).merge(dfs[16]['k']['s'].rename(columns={'runtime_solve': 'runtime_logging'}), on=['instance_id', 'name', 'result'])
+gm_16 = gm_16[gm_16['result'].notnull()]
+print('gm proof logging overhead 1 node:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
+print('gm proof logging overhead 16 node:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
+print()
 
 # Fig. 8 right (table)
 table_dfs = [baseline_1, dfs[1]['k']['s'], dfs[1]['p']['s'], baseline_16, dfs[16]['k']['s'], dfs[16]['p']['s']]
@@ -172,10 +181,10 @@ conv_e2e_16node = pd.DataFrame({'runtime_end2end': [ x+y+z for x,y,z in zip(dfs[
 palrup_1['runtime_end2end'] = [ s + c for s, c in zip(palrup_1['runtime_solve'], palrup_1['runtime_check']) ]
 palrup_16['runtime_end2end'] = [ s + c for s, c in zip(palrup_16['runtime_solve'], palrup_16['runtime_check']) ]
 
-plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, palrup_1, drup_e2e_1node, conv_e2e_1node, palrup_16],
-               labels=['blind-PalRUP-16', 'elab-PalRUP-16', 'PalRUP-1', 'blind-PalRUP-1', 'elab-PalRUP-1', 'PalRUP-16'],
+plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, palrup_16, drup_e2e_1node, conv_e2e_1node, palrup_1],
+               labels=['blind-PalRUP-16', 'elab-PalRUP-16', 'PalRUP-16', 'blind-PalRUP-1', 'elab-PalRUP-1', 'PalRUP-1'],
                column_to_plot='runtime_end2end',
-               line_styles=['-', '--', ':'],
+               line_styles=['-', '--', ':', '-', '--', '-.'],
                colors=['tab:orange', 'tab:red', 'tab:brown', 'tab:blue', 'tab:cyan', 'tab:purple'],
                xlim=900,
                xtick_distance=120,
