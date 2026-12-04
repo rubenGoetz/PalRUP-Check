@@ -1,5 +1,6 @@
 
 #include <mpi.h>
+#include <bitset>
 
 #include "local_trim.hpp"
 
@@ -32,7 +33,50 @@ int main(int argc, char *argv[]) {
     // }
     // MPI_Barrier(MPI_COMM_WORLD);
 
-    ProofTrimmer(argv[1], argv[2], 1024 * 1024 * 1024, 1024 * 1024).trim();
+    {
+        ProofTrimmer trimmer = ProofTrimmer(argv[1], argv[2], 1024 * 1024 * 1024, 1024 * 1024);
+        trimmer.trim();
+
+        if (argc == 4) {
+            int orig_clauses = std::stoi(argv[3]);
+            std::string unsat_core_string = "";
+            vector<char> bit_vec = trimmer.get_unsat_core(orig_clauses);
+            vector<char> receive_buff;
+
+            if (options.pal_id == 0)
+                receive_buff = vector<char>(bit_vec.size());
+
+            MPI_Reduce(bit_vec.data(), receive_buff.data(), bit_vec.size(), MPI_CHAR, MPI_BOR, 0, MPI_COMM_WORLD);
+
+            if (options.pal_id == 0) {
+                std::string core = "";
+                std::string non_core = "";
+                int core_size = 0;
+                int non_core_size = 0;
+                for (size_t i = 0; i < receive_buff.size(); i++)
+                    for (size_t j = 0; j < 8; j++) {
+                        int id = i * 8 + j + 1;
+                        if (id > 1280) continue;
+                        if (receive_buff[i] & (1 << j)) {
+                            core += " " + std::to_string(id);
+                            core_size++;
+                        } else {
+                            non_core += " " + std::to_string(id);
+                            non_core_size++;
+                        }
+                    }
+                LOG("#Core: %i", core_size);
+                LOG("#NON_Core: %i", non_core_size);
+                assert(non_core_size + core_size == 1280);
+                std::cout << "CORE:" << core << std::endl;
+                std::cout << "NON_CORE:" << non_core << std::endl;
+            }
+        }
+                
+            
+        //LOG("UNSAT CORE: %s", unsat_core_string.c_str());
+    }
+
 
     MPI_Finalize();
     return 0;

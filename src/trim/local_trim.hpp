@@ -97,6 +97,7 @@ class ProofTrimmer {
                      u64 write_buffer_size);
         ~ProofTrimmer();
         void trim();
+        vector<char> get_unsat_core(int orig_clauses);
 
     private:
         void parse_palrup_trim_import(std::string path);

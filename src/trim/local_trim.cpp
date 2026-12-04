@@ -63,8 +63,21 @@ ProofTrimmer::~ProofTrimmer() {
     importQ.free_Q();
 
     back_file_reader_free(this->proof_fragment);
-    palrup_utils_log(std::string(stats).c_str());
-    palrup_utils_log(std::string(WaitTimer::stats).c_str());
+    LOG(std::string(stats).c_str());
+    LOG(std::string(WaitTimer::stats).c_str());
+}
+
+vector<char> ProofTrimmer::get_unsat_core(int orig_clauses) {
+    vector<char> bit_vec((orig_clauses / 8) + 1, 0);      // TODO: UNHARDCODE
+    for (auto it = marked_clauses.begin(); it != marked_clauses.end(); it++) {
+        u64 key = it.key();
+        if (key <= orig_clauses) {
+            assert(it.value() == MARK);
+            bit_vec[key / 8] |= 1 << (key % 8);
+        }
+        assert(key <= orig_clauses ? bit_vec[key / 8] & (1 << key % 8) : true);
+    }
+    return bit_vec;
 }
 
 // data has to be big enough, i.e. at least 10 byte for 64-bit int
