@@ -70,7 +70,7 @@ def par2(df, timeout=300, N=400):
 
 # Table 3
 table_dfs = [dfs[1]['k']['d'], dfs[1]['k']['l'], dfs[1]['p']['b'], dfs[16]['k']['d'], dfs[16]['k']['l'], dfs[16]['p']['b']]
-table = pd.DataFrame({'Solver': ['k-PalRUP 1 node (blind)', 'k-PalRUP 1 node (elaborated)', 'p-PalRUP 1 node (non homogeneous)', 'k-PalRUP 16 node (blind)', 'k-PalRUP 16 node (elaborated)','p-PalRUP 16 node (non homogeneous)']})
+table = pd.DataFrame({'Solver': ['k-PalRUP 1 node (blind)', 'k-PalRUP 1 node (elaborated)', 'p-PalRUP 1 node (heterogeneous)', 'k-PalRUP 16 node (blind)', 'k-PalRUP 16 node (elaborated)','p-PalRUP 16 node (heterogeneous)']})
 table['#'] = [ len(df[df['palrup_bytes'].notnull()]) for df in table_dfs ]
 table['p10'] = [ round(stats.quantiles(df[df['palrup_bytes'].notnull()]['palrup_bytes'], n=10)[0] / (1024**3), 3) for df in table_dfs ]
 table['median'] = [ round(stats.median(df[df['palrup_bytes'].notnull()]['palrup_bytes']) / (1024**3), 1) for df in table_dfs ]
@@ -99,6 +99,24 @@ gm_16 = gm_16[gm_16['result'].notnull()]
 print('gm proof logging overhead 1 node:',
       stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
 print('gm proof logging overhead 16 node:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
+gm_1 = gm_1[gm_1['runtime_logging'] > 1]
+gm_16 = gm_16[gm_16['runtime_logging'] > 1]
+print('gm proof logging overhead 1 node > 1s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
+print('gm proof logging overhead 16 node > 1s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
+gm_1 = gm_1[gm_1['runtime_logging'] > 2]
+gm_16 = gm_16[gm_16['runtime_logging'] > 2]
+print('gm proof logging overhead 1 node > 2s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
+print('gm proof logging overhead 16 node > 2s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
+gm_1 = gm_1[gm_1['runtime_logging'] > 10]
+gm_16 = gm_16[gm_16['runtime_logging'] > 10]
+print('gm proof logging overhead 1 node > 10s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
+print('gm proof logging overhead 16 node > 10s:',
       stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
 print()
 
@@ -172,16 +190,27 @@ print('gm runtime l 16x48 k-PalRUP > 10s:', round(stats.geometric_mean([ x/y for
 
 
 # Fig. 10
-drup_e2e_1node = pd.DataFrame({'runtime_end2end': [ x+y for x,y in zip(dfs[1]['k']['d']['runtime_solve'], dfs[1]['k']['d']['runtime_check']) ]})
-conv_e2e_1node = pd.DataFrame({'runtime_end2end': [ x+y+z for x,y,z in zip(dfs[1]['k']['d']['runtime_solve'], dfs[1]['k']['c']['runtime_check'], dfs[1]['k']['l']['runtime_check']) ]})
+drup_e2e_1node = dfs[1]['k']['d'][['instance_id', 'name', 'runtime_solve', 'runtime_check']]
+drup_e2e_1node['runtime_end2end'] = [ x+y for x,y in zip(drup_e2e_1node['runtime_solve'], drup_e2e_1node['runtime_check']) ]
 
-drup_e2e_16node = pd.DataFrame({'runtime_end2end': [ x+y for x,y in zip(dfs[16]['k']['d']['runtime_solve'], dfs[16]['k']['d']['runtime_check']) ]})
-conv_e2e_16node = pd.DataFrame({'runtime_end2end': [ x+y+z for x,y,z in zip(dfs[16]['k']['d']['runtime_solve'], dfs[16]['k']['c']['runtime_check'], dfs[16]['k']['l']['runtime_check']) ]})
+conv_e2e_1node = dfs[1]['k']['l'][['instance_id', 'name', 'runtime_solve', 'runtime_check']].rename(columns={'runtime_check': 'runtime_check_l'})
+conv_e2e_1node = conv_e2e_1node.merge(dfs[1]['k']['c'][['instance_id', 'name', 'runtime_solve', 'runtime_check']].rename(columns={'runtime_check': 'runtime_check_c'}))
+conv_e2e_1node['runtime_end2end'] = [ x+y+z for x,y,z in zip(conv_e2e_1node['runtime_solve'], conv_e2e_1node['runtime_check_c'], conv_e2e_1node['runtime_check_l']) ]
 
-palrup_1['runtime_end2end'] = [ s + c for s, c in zip(palrup_1['runtime_solve'], palrup_1['runtime_check']) ]
-palrup_16['runtime_end2end'] = [ s + c for s, c in zip(palrup_16['runtime_solve'], palrup_16['runtime_check']) ]
+drup_e2e_16node = dfs[16]['k']['d'][['instance_id', 'name', 'runtime_solve', 'runtime_check']]
+drup_e2e_16node['runtime_end2end'] = [ x+y for x,y in zip(drup_e2e_16node['runtime_solve'], drup_e2e_16node['runtime_check']) ]
 
-plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, palrup_16, drup_e2e_1node, conv_e2e_1node, palrup_1],
+conv_e2e_16node = dfs[16]['k']['l'][['instance_id', 'name', 'runtime_solve', 'runtime_check']].rename(columns={'runtime_check': 'runtime_check_l'})
+conv_e2e_16node = conv_e2e_16node.merge(dfs[16]['k']['c'][['instance_id', 'name', 'runtime_solve', 'runtime_check']].rename(columns={'runtime_check': 'runtime_check_c'}))
+conv_e2e_16node['runtime_end2end'] = [ x+y+z for x,y,z in zip(conv_e2e_16node['runtime_solve'], conv_e2e_16node['runtime_check_c'], conv_e2e_16node['runtime_check_l']) ]
+
+e2e_palrup_1 = palrup_1[palrup_1['runtime_check'].notnull() & palrup_1['runtime_solve'].notnull()]
+e2e_palrup_1['runtime_end2end'] = [ s + c for s, c in zip(e2e_palrup_1['runtime_solve'], e2e_palrup_1['runtime_check']) ]
+
+e2e_palrup_16 = palrup_16[palrup_16['runtime_check'].notnull() & palrup_16['runtime_solve'].notnull()]
+e2e_palrup_16['runtime_end2end'] = [ s + c for s, c in zip(e2e_palrup_16['runtime_solve'], e2e_palrup_16['runtime_check']) ]
+
+plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, e2e_palrup_16, drup_e2e_1node, conv_e2e_1node, e2e_palrup_1],
                labels=['blind-PalRUP-16', 'elab-PalRUP-16', 'PalRUP-16', 'blind-PalRUP-1', 'elab-PalRUP-1', 'PalRUP-1'],
                column_to_plot='runtime_end2end',
                line_styles=['-', '--', ':', '-', '--', '-.'],
@@ -189,3 +218,36 @@ plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, palrup_16, drup_e2e_1node,
                xlim=900,
                xtick_distance=120,
                filename='end2end_runtimes_drup.pdf')
+
+drup_e2e_1node_sat = dfs[1]['k']['s'][dfs[1]['k']['s']['result'] == 'SATISFIABLE']
+drup_e2e_1node_sat['runtime_end2end'] = drup_e2e_1node_sat['runtime_solve']
+drup_e2e_1node_sat = drup_e2e_1node_sat.merge(drup_e2e_1node, on=['instance_id', 'name', 'runtime_solve', 'runtime_end2end'], how='outer')
+
+conv_e2e_1node_sat = dfs[1]['k']['s'][dfs[1]['k']['s']['result'] == 'SATISFIABLE']
+conv_e2e_1node_sat['runtime_end2end'] = conv_e2e_1node_sat['runtime_solve']
+conv_e2e_1node_sat = conv_e2e_1node_sat.merge(conv_e2e_1node, on=['instance_id', 'name', 'runtime_solve', 'runtime_end2end'], how='outer')
+
+drup_e2e_16node_sat = dfs[16]['k']['s'][dfs[16]['k']['s']['result'] == 'SATISFIABLE']
+drup_e2e_16node_sat['runtime_end2end'] = drup_e2e_16node_sat['runtime_solve']
+drup_e2e_16node_sat = drup_e2e_16node_sat.merge(drup_e2e_16node, on=['instance_id', 'name', 'runtime_solve', 'runtime_end2end'], how='outer')
+
+conv_e2e_16node_sat = dfs[16]['k']['s'][dfs[16]['k']['s']['result'] == 'SATISFIABLE']
+conv_e2e_16node_sat['runtime_end2end'] = conv_e2e_16node_sat['runtime_solve']
+conv_e2e_16node_sat = conv_e2e_16node_sat.merge(conv_e2e_16node, on=['instance_id', 'name', 'runtime_solve', 'runtime_end2end'], how='outer')
+
+e2e_palrup_1_sat = palrup_1[palrup_1['result'] == 'SATISFIABLE']
+e2e_palrup_1_sat['runtime_end2end'] = e2e_palrup_1_sat['runtime_solve']
+e2e_palrup_1_sat = e2e_palrup_1_sat.merge(e2e_palrup_1, on=['name', 'runtime_end2end'], how='outer')
+
+e2e_palrup_16_sat = palrup_16[palrup_16['result'] == 'SATISFIABLE']
+e2e_palrup_16_sat['runtime_end2end'] = e2e_palrup_16_sat['runtime_solve']
+e2e_palrup_16_sat = e2e_palrup_16_sat.merge(e2e_palrup_16, on=['name', 'runtime_end2end'], how='outer')
+
+plots.plot_CDF(dfs=[drup_e2e_16node_sat, conv_e2e_16node_sat, e2e_palrup_16_sat, drup_e2e_1node_sat, conv_e2e_1node_sat, e2e_palrup_1_sat],
+               labels=['blind-PalRUP-16', 'elab-PalRUP-16', 'PalRUP-16', 'blind-PalRUP-1', 'elab-PalRUP-1', 'PalRUP-1'],
+               column_to_plot='runtime_end2end',
+               line_styles=['-', '--', ':', '-', '--', '-.'],
+               colors=['tab:orange', 'tab:red', 'tab:brown', 'tab:blue', 'tab:cyan', 'tab:purple'],
+               xlim=900,
+               xtick_distance=120,
+               filename='end2end_runtimes_drup_with_sat.pdf')
