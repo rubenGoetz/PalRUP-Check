@@ -218,31 +218,44 @@ u64 back_file_reader_get_start_line_idx(struct back_file_reader* bfr) {
     assert(data[bfr->read_idx - 1] == 0);
 
     long idx = bfr->read_idx - 1;
-    while (data[--idx]) {       // skip line until next 0
-        if (idx < 0) {
+    while (true) {       // skip line until next 0
+        if (--idx < 0) {
             long offset = back_file_reader_fill(bfr);
             idx += offset;
-            assert((u64)idx < bfr->buffer->capacity);
+            assert(idx < (long)bfr->buffer->capacity);
             if (idx < 0) {
                 assert(back_file_reader_eof(bfr));
                 return 0;   // actual beginning of file
             }
         }
+        if(!data[idx])
+            break;
     }
 
+    if (idx == 0) {
+        long offset = back_file_reader_fill(bfr);
+        idx += offset;
+        assert(idx < (long)bfr->buffer->capacity);
+        if (idx < 0) {
+            assert(back_file_reader_eof(bfr));
+            return 0;   // actual beginning of file
+        }
+    }
     if (!data[idx - 1])     // 00 found -> beginning of line
         return idx + 1;
     
-    while (data[--idx]) {       // skip line until next 0
-        if (idx < 0) {
+    while (true) {       // skip line until next 0
+        if (--idx < 0) {
             long offset = back_file_reader_fill(bfr);
             idx += offset;
-            assert((u64)idx < bfr->buffer->capacity);
+            assert(idx < (long)bfr->buffer->capacity);
             if (idx < 0) {
                 assert(back_file_reader_eof(bfr));
                 return 0;   // actual beginning of file
             }
         }
+        if(!data[idx])
+            break;
     }
 
     assert(!data[idx - 1]);
