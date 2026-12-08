@@ -81,10 +81,10 @@ print('Table 3:')
 print(table.astype(str).to_latex())
 
 # Fig.8 left (plot)
-plots.plot_CDF(dfs=[dfs[16]['p']['s'], dfs[16]['k']['s'], baseline_16, dfs[1]['p']['s'], dfs[1]['k']['s'], baseline_1],
-               labels=['p-PalRUP-16', 'k-PalRUP-16', 'MallobSat-16', 'p-PalRUP-1', 'k-PalRUP-1', 'MallobSat-1'],
-               line_styles=['--', '-', ':'],
-               colors=['tab:red', 'tab:orange', 'tab:brown', 'darkblue', 'tab:blue', 'tab:purple'],
+plots.plot_CDF(dfs=[baseline_16, dfs[16]['p']['s'], dfs[16]['k']['s'], baseline_1, dfs[1]['p']['s'], dfs[1]['k']['s']],
+               labels=['MallobSat-16', 'p-PalRUP-16', 'k-PalRUP-16', 'MallobSat-1', 'p-PalRUP-1', 'k-PalRUP-1'],
+               line_styles=[':', '--', '-'],
+               colors=['tab:brown', 'tab:red', 'tab:orange', 'tab:purple', 'darkblue', 'tab:blue'],
                xlim=300,
                ylim=400,
                figsize=[2.8, 3],
