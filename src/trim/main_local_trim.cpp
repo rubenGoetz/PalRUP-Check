@@ -16,7 +16,6 @@ int main(int argc, char *argv[]) {
     MPI_Init(&argc, &argv);
 
     options_init();
-    int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, (int*)&(options.pal_id));
 
     // TODO: implement options
@@ -38,6 +37,8 @@ int main(int argc, char *argv[]) {
         trimmer.trim();
 
         if (argc == 4) {
+            // TODO: might be worth to allreduce the minimm id abd use this as the bitvector size.
+            // Then we could skip the argument for num_clauses
             int orig_clauses = std::stoi(argv[3]);
             std::string unsat_core_string = "";
             vector<char> bit_vec = trimmer.get_unsat_core(orig_clauses);
