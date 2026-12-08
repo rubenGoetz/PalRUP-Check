@@ -153,7 +153,7 @@ dfs_filtered_16node_k += [ df[df['success_palrup'] != False] for df in [dfs[16][
 dfs_filtered_16node_k += [ df[df['success_palrup'] ==  True] for df in [dfs[16]['k']['D']] ]
 dfs_filtered_16node_k += [ df[df['success_palrup'] ==  True] for df in [dfs[16]['k']['l']] ]
 plots.plot_tight_square(dfs=dfs_filtered_16node_k,
-                        labels=['k-Kissat-d', 'k-Kissat-c', 'k-Kissat-D', 'k-Kissat-l'],
+                        labels=['k-PalRUP-d', 'k-PalRUP-c', 'k-PalRUP-D', 'k-PalRUP-l'],
                         marks=['.', '*', '+', '.'],
                         colors=['tab:blue', 'tab:cyan', 'tab:orange', 'black', 'tab:red'],
                         title='',
@@ -165,7 +165,7 @@ plots.plot_tight_square(dfs=dfs_filtered_16node_k,
 dfs_filtered_1node_p  = [ df[df['success_palrup'] == True] for df in [dfs[1]['p']['b']] ]
 dfs_filtered_16node_p  = [ df[df['success_palrup'] == True] for df in [dfs[16]['p']['b']] ]
 plots.plot_tight_square(dfs=dfs_filtered_1node_p + dfs_filtered_16node_p,
-                        labels=['p-Kissat-1', 'p-Kissat-16'],
+                        labels=['p-PalRUP-1', 'p-PalRUP-16'],
                         marks=['.', '+'],
                         colors=['tab:blue', 'tab:orange'],
                         title='',
