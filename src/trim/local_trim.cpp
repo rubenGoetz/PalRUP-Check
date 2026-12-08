@@ -129,9 +129,8 @@ void ProofTrimmer::trim() {
         herbert.poke();
         stats.read_lines++;
 
-        // TODO: make some benchmarks for the setup. but aggressive message Movement definetly helps.
         queue.flush_all_buffers();
-        //queue.poll(on_message);
+        queue.poll_throttled(on_message);
         u64 line_idx = back_file_reader_get_start_line_idx(proof_fragment);
         switch (back_file_reader_decode_char(proof_fragment, line_idx)) {
             case TRUSTED_CHK_CLS_DELETE:
