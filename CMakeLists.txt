@@ -89,7 +89,6 @@ add_library(local_trim
             src/utils/palrup_utils.c
             src/trim/local_trim.cpp
             src/trim/backward_import_merger.cpp
-            src/trim/watchdog.cpp
             src/trim/backward_file_reader.c
             src/options.c
             src/vectors.c)
