@@ -90,7 +90,8 @@ void ImportExtractor::flush_Q(float alpha, int file_id) {
     }
 }
 
-void ImportExtractor::empty_clause_found() {
+void ImportExtractor::empty_clause_found(u64 id = 0) {
+    LOG("Found empty clause %lu", id);
     mkdir(unsat_folder.c_str(), 0777);
     if (mkdir((unsat_folder + "/" + to_string(pal_id)).c_str(), 0777)) {
         snprintf(palrup_utils_msgstr, MSG_LEN, "Could not create unsat flag.");
@@ -179,7 +180,7 @@ void ImportExtractor::run() {
 
             // skip lits
             if (!file_reader_read_vbl_int(proof_fragment))
-                empty_clause_found();
+                empty_clause_found(id);
             else while (file_reader_read_vbl_int(proof_fragment));
 
             // check hints

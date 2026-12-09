@@ -52,7 +52,7 @@ class ImportExtractor {
 
     private:
         void init_strat_3();
-        void empty_clause_found();
+        void empty_clause_found(u64 id);
         void log_id(u64 id);
         void flush_Q(float alpha, int file_id);
         int get_file_id(u64 id);
