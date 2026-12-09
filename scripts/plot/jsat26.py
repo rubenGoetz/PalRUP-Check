@@ -133,7 +133,36 @@ table['UNSAT PAR'] = [ round(par2(df)['UNSAT'], 1) for df in table_dfs ]
 print('Table in Fig. 8:')
 print(table.astype(str).to_latex())
 
-# Fig. 9 (a)
+# Fig. 9
+df1 = dfs[1]['k']['s'][['instance_id', 'name', 'result', 'runtime_solve']].rename(columns={'runtime_solve': 'runtime_logging'})
+df16 = dfs[16]['k']['s'][['instance_id', 'name', 'result', 'runtime_solve']].rename(columns={'runtime_solve': 'runtime_logging'})
+
+df1 = df1.merge(baseline_1, on=['instance_id', 'name', 'result'])
+df16 = df16.merge(baseline_16, on=['instance_id', 'name', 'result'])
+
+df1 = df1[df1['result'].notnull()]
+df16 = df16[df16['result'].notnull()]
+
+df1['abs_overhead'] = [ x-y for x,y in zip(df1['runtime_logging'], df1['runtime_solve']) ]
+df16['abs_overhead'] = [ x-y for x,y in zip(df16['runtime_logging'], df16['runtime_solve']) ]
+
+df1['rel_overhead'] = [ x/y for x,y in zip(df1['runtime_logging'], df1['runtime_solve']) ]
+df16['rel_overhead'] = [ x/y for x,y in zip(df16['runtime_logging'], df16['runtime_solve']) ]
+
+plots.plot_tight_square(dfs=[df1[df1['abs_overhead'] > 0], df16[df16['abs_overhead'] > 0]],
+             labels=['PalRUP-1', 'PalRUP-16'],
+             colors=['tab:orange', 'tab:blue'],
+             marks=['.', '+'],
+             xaxis='runtime_solve',
+             yaxis='abs_overhead',
+             xlabel='Solving time in s',
+             ylabel='Logging overhead in s',
+             xticks=[10**-3, 10**-2, 10**-1, 1, 10**1, 10**2],
+             legend_outside=False,
+             filename='pos_abs_overheads.pdf',
+             show=True)
+
+# Fig. 10 (a)
 dfs_filtered_1node_k  = [ df[df['success_palrup'] ==  True] for df in [dfs[1]['k']['d']] ]
 dfs_filtered_1node_k += [ df[df['success_palrup'] != False] for df in [dfs[1]['k']['c']] ]
 dfs_filtered_1node_k += [ df[df['success_palrup'] ==  True] for df in [dfs[1]['k']['D']] ]
@@ -147,7 +176,7 @@ plots.plot_tight_square(dfs=dfs_filtered_1node_k,
                         show=SHOW,
                         filename='square_plot_1node_kissat.pdf')
 
-# Fig. 9 (b)
+# Fig. 10 (b)
 dfs_filtered_16node_k  = [ df[df['success_palrup'] ==  True] for df in [dfs[16]['k']['d']] ]
 dfs_filtered_16node_k += [ df[df['success_palrup'] != False] for df in [dfs[16]['k']['c']] ]
 dfs_filtered_16node_k += [ df[df['success_palrup'] ==  True] for df in [dfs[16]['k']['D']] ]
@@ -161,7 +190,7 @@ plots.plot_tight_square(dfs=dfs_filtered_16node_k,
                         show=SHOW,
                         filename='square_plot_16node_kissat.pdf')
 
-# Fig. 9 (c)
+# Fig. 10 (c)
 dfs_filtered_1node_p  = [ df[df['success_palrup'] == True] for df in [dfs[1]['p']['b']] ]
 dfs_filtered_16node_p  = [ df[df['success_palrup'] == True] for df in [dfs[16]['p']['b']] ]
 plots.plot_tight_square(dfs=dfs_filtered_1node_p + dfs_filtered_16node_p,
@@ -189,7 +218,7 @@ tmp = tmp[tmp['runtime_solve'] > 10]
 print('gm runtime l 16x48 k-PalRUP > 10s:', round(stats.geometric_mean([ x/y for x,y in zip(tmp['runtime_check'], tmp['runtime_solve']) ]), 2))
 
 
-# Fig. 10
+# Fig. 11
 drup_e2e_1node = dfs[1]['k']['d'][['instance_id', 'name', 'runtime_solve', 'runtime_check']]
 drup_e2e_1node['runtime_end2end'] = [ x+y for x,y in zip(drup_e2e_1node['runtime_solve'], drup_e2e_1node['runtime_check']) ]
 
@@ -217,6 +246,7 @@ plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, e2e_palrup_16, drup_e2e_1n
                colors=['tab:orange', 'tab:red', 'tab:brown', 'tab:blue', 'tab:cyan', 'tab:purple'],
                xlim=900,
                xtick_distance=120,
+               timeout_pos=300,
                filename='end2end_runtimes_drup.pdf')
 
 drup_e2e_1node_sat = dfs[1]['k']['s'][dfs[1]['k']['s']['result'] == 'SATISFIABLE']
@@ -250,4 +280,5 @@ plots.plot_CDF(dfs=[drup_e2e_16node_sat, conv_e2e_16node_sat, e2e_palrup_16_sat,
                colors=['tab:orange', 'tab:red', 'tab:brown', 'tab:blue', 'tab:cyan', 'tab:purple'],
                xlim=900,
                xtick_distance=120,
+               timeout_pos=300,
                filename='end2end_runtimes_drup_with_sat.pdf')

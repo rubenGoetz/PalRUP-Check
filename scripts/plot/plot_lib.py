@@ -49,6 +49,7 @@ def plot_CDF(dfs, labels,
              show=False,
              legend_spacing=0,
              xtick_distance=60,
+             timeout_pos=None,
              square=True,
              filename=None):
     if len(dfs) != len(labels):
@@ -79,7 +80,9 @@ def plot_CDF(dfs, labels,
                  next(line_style),
                  label=label,
                  color=next(color))
-        
+
+    if (timeout_pos):
+        plt.axvline(x=timeout_pos, color='black', linestyle='--')
     
     ax.axis([0, xmax, 0, ymax])
     if square:
@@ -99,6 +102,7 @@ def plot_CDF(dfs, labels,
 def plot_tight_square(dfs,
                       labels='',
                       xaxis='runtime_solve',
+                      yaxis='runtime_check',
                       xlabel='Solving time in s',
                       ylabel='Checking time in s',
                       marks=['+', '.', 'x', '*'],
@@ -107,6 +111,7 @@ def plot_tight_square(dfs,
                       figsize=[5.5, 2.75],
                       legend_spacing=0,
                       axis_limit=300,
+                      xticks=None,
                       legend_outside=True,
                       show=False,
                       filename=None):
@@ -126,23 +131,24 @@ def plot_tight_square(dfs,
     ax.plot([0, 1], [0, 1], transform=ax.transAxes, color='grey')
 
     for df, label in zip(dfs, labels):
-        check_time = [ x+y+z+a+b+c for x,y,z,a,b,c in zip(df["max_runtime_first_pass"],
-                                                          df["max_runtime_reroute"],
-                                                          df["max_runtime_last_pass"],
-                                                          df["max_waittime_first_pass"],
-                                                          df["max_waittime_reroute"],
-                                                          df["max_waittime_last_pass"]) ] if "max_runtime_first_pass" in df else df['runtime_check']
+        # TODO: make legacy code work
+        #check_time = [ x+y+z+a+b+c for x,y,z,a,b,c in zip(df["max_runtime_first_pass"],
+        #                                                  df["max_runtime_reroute"],
+        #                                                  df["max_runtime_last_pass"],
+        #                                                  df["max_waittime_first_pass"],
+        #                                                  df["max_waittime_reroute"],
+        #                                                  df["max_waittime_last_pass"]) ] if "max_runtime_first_pass" in df else df['runtime_check']
 
         plt.plot(df[xaxis],
-                 check_time,
+                 df[yaxis],
                  next(mark_style),
                  label=label,
                  color=next(colors),
                  markersize=5)
         _min = min(min(df[xaxis]),
-                  min(check_time), _min)
+                  min(df[yaxis]), _min)
         _max = max(max(df[xaxis]),
-                  max(check_time), _max)
+                  max(df[yaxis]), _max)
     
     #ax.axis([_min, _max] * 2)
     ax.axis([_min, axis_limit] * 2)
@@ -152,10 +158,12 @@ def plot_tight_square(dfs,
     plt.title(title)
     plt.xlabel(xlabel)
     plt.ylabel(ylabel)
+    if xticks:
+        plt.xticks(xticks)
     if legend_outside:
         plt.legend(loc='center left', bbox_to_anchor=(1, 0.5), labelspacing=legend_spacing)
     else: plt.legend(labelspacing=legend_spacing)
-    plt.grid()
+    plt.grid(which='major')
     if filename:
         plt.savefig(filename, bbox_inches='tight')
     if show:
