@@ -210,7 +210,7 @@ ImportExtractor::~ImportExtractor() {
     
     for (size_t i = 0; i < msg_group_size; i++) {
         // rename out files
-        flush_Q(i, 0);
+        flush_Q(0, i);
         u64 zero = 0;
         out_files[i].close();
         rename((file_names[i] + "~").c_str(), file_names[i].c_str());
