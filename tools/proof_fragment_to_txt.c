@@ -103,12 +103,10 @@ int main(int argc, char *argv[]) {
 
             if (!drup) {
                 // parse hints
-                int nb_hints = 0;
                 while (true) {
                     u64 hint = (u64)file_reader_read_vbl_sl(reader);
                     fprintf(output, " %lu", hint);
                     if (!hint) break;
-                    nb_hints++;
                 }
             }
 
@@ -126,7 +124,6 @@ int main(int argc, char *argv[]) {
                 fprintf(output, " %i", lit);
                 if (!lit) break;
             }
-
             fprintf(output, "\n");
             nb_imported++;
 
