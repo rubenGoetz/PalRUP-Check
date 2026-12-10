@@ -86,11 +86,11 @@ static void write_clause_to_merge_buffered_file(clause_ptr clause, FILE* write_p
     FILE* read_ptr = buffer->file;
 
     if (!buffer->eof) {
-        if ((long)get_clause_size(clause) + ftell(write_ptr) < ftell(read_ptr))
+        if ((long)get_clause_size(clause) + ftell(write_ptr) >= ftell(read_ptr))
             merge_buffer_fill(buffer);
 
         // couldn't make enough space for new clause
-        if ((long)get_clause_size(clause) + ftell(write_ptr) < ftell(read_ptr)) {
+        if (((long)get_clause_size(clause) + ftell(write_ptr) >= ftell(read_ptr)) && !(buffer->eof)) {
             palrup_utils_log_err("Could not create enough space while merging clauses into .palrup_proxy file");
             exit(1);
         }
@@ -223,7 +223,7 @@ unit_static void flush_heap_to_file(struct clause_heap* clause_heap, int file_id
 
         // with strat 3 the buffer might not be empty
         if (ih_redist_strat == 3)
-            write_buffer_write_to_file(write_ptr);
+            write_buffer_write_to_file();
         merge_buffer_open_file(merge_buffer, file_names[file_id]);
         merge_buffer_set_file_pointer(merge_buffer, get_merge_file_pos(get_clause_id(c), write_ptr));
 

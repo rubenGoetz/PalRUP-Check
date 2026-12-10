@@ -123,7 +123,7 @@ static void check_simple_flush() {
 }
 
 static void check_merge_flush() {
-    printf("   * init new importer with some clauses alredy in file: ");
+    printf("   * init new importer with some clauses alredy in file\n");
 
     // init plrat importer with some clauses in file
     struct comm_sig* expected_sig = comm_sig_init(SECRET_KEY_2);
@@ -285,6 +285,7 @@ static void init_options() {
     options->num_solvers = 1;
     options->redist_strat = 3;
     options->q_size = HEAP_CAPACITY;
+    options->merge_buffer_size = 4096 * 1024;
 }
 
 static void init_tests() {

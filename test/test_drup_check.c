@@ -201,15 +201,20 @@ static void test_drup_check_unsat_found() {
     int lits4[] = {-1, -2};
     drup_check_add_axiomatic_clause(4, lits4, 2, false);
     do_assert(!drup_check_unsat_found());
+    int lits5[] = {3, 4};
+    drup_check_add_axiomatic_clause(5, lits5, 2, false);
+    int lits6[] = {-4};
+    drup_check_add_axiomatic_clause(6, lits6, 1, false);
+    do_assert(!drup_check_unsat_found());
     drup_check_end_load();
     do_assert(!drup_check_unsat_found());
 
     printf("   * add proof clauses\n");
-    int lits5[] = {1};
-    do_assert(!drup_check_add_clause(5, lits5, 1));
+    int lits7[] = {3};
+    do_assert(!drup_check_add_clause(7, lits7, 1));
     do_assert(!drup_check_unsat_found());
-    int lits6[] = {0};
-    do_assert(!drup_check_add_clause(6, lits6, 0));
+    int lits8[] = {1};
+    do_assert(!drup_check_add_clause(8, lits8, 1));
 
     printf("   * check unsat\n");
     do_assert(drup_check_unsat_found());
