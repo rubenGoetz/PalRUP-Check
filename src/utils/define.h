@@ -36,6 +36,6 @@ typedef u8 signature[SIG_SIZE_BYTES];
 
 // Filenames
 #define LRUP_FRAGMENT_NAME "out.palrup"
-#define DRUP_FRAGMENT_NAME "out.padrup"
+#define DRUP_FRAGMENT_NAME "out.b-palrup"
 #define PROXY_FILE_NAME "out.palrup_proxy"
 #define IMPORT_FILE_NAME "out.palrup_import"

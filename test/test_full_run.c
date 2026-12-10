@@ -64,9 +64,9 @@ static void run_strat3(enum proof_format proof_format) {
 
     printf("   * run local check\n");
     for (size_t i = 0; i < NUM_SOLVERS; i++) {
-        snprintf(cmd, 1024, "./palrup_local_check -formula-path=%s/%s.cnf -palrup-path=%s/%s/%s -working-path=%s -num-solvers=%i -pal-id=%lu -drup=%i >/dev/null",
+        snprintf(cmd, 1024, "./palrup_local_check -formula-path=%s/%s.cnf -palrup-path=%s/%s -working-path=%s -num-solvers=%i -pal-id=%lu -drup=%i >/dev/null",
                  FORMULA_DIR, instance,
-                 PROOFS_DIR, proof_format == DRUP ? "padrup" : "palrup", instance,
+                 PROOFS_DIR, instance,
                  WORKING_DIR, NUM_SOLVERS, i, proof_format);
         int res = system(cmd);
         do_assert(!res);
@@ -82,8 +82,8 @@ static void run_strat3(enum proof_format proof_format) {
     
     printf("   * run confirm\n");
     for (size_t i = 0; i < NUM_SOLVERS; i++) {
-        snprintf(cmd, 1024, "./palrup_confirm -palrup-path=%s/%s/%s -working-path=%s -num-solvers=%i -pal-id=%lu -drup=%i >/dev/null",
-                 PROOFS_DIR, proof_format == DRUP ? "padrup" : "palrup", instance,
+        snprintf(cmd, 1024, "./palrup_confirm -palrup-path=%s/%s -working-path=%s -num-solvers=%i -pal-id=%lu -drup=%i >/dev/null",
+                 PROOFS_DIR, instance,
                  WORKING_DIR, NUM_SOLVERS, i, proof_format);
         int res = system(cmd);
         do_assert(!res);
