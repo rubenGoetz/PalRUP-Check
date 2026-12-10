@@ -21,9 +21,9 @@ inline int ImportExtractor::get_file_id(u64 id) {
 
 void ImportExtractor::log_id(u64 id) {
     int file_id = get_file_id(id);
-    auto Q = Qs[file_id];
+    auto &Q = Qs[file_id];
 
-    Qs[file_id].push(id);
+    Q.push(id);
     if (Q.size() >= Q_max - 1)        // flush to file
         flush_Q(Q_alpha, file_id);
 }
