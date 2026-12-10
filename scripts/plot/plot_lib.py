@@ -49,6 +49,8 @@ def plot_CDF(dfs, labels,
              show=False,
              legend_spacing=0,
              xtick_distance=60,
+             xlabel='Runtime $t$ in s',
+             ylabel='\# solved instances in $\leq t$',
              timeout_pos=None,
              square=True,
              filename=None):
@@ -88,8 +90,8 @@ def plot_CDF(dfs, labels,
     if square:
         ax.set_aspect(1.0/ax.get_data_ratio(), adjustable='box')
     
-    plt.xlabel('Runtime $t$ in s')
-    plt.ylabel('\# solved instances in $\leq t$')
+    plt.xlabel(xlabel)
+    plt.ylabel(ylabel)
     plt.xticks(range(0, math.ceil(xmax+1), xtick_distance))
     plt.grid()
     plt.legend(labelspacing=legend_spacing)

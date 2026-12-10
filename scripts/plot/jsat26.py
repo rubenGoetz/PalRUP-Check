@@ -80,7 +80,48 @@ table['max'] = [ round(max(df[df['palrup_bytes'].notnull()]['palrup_bytes']) / (
 print('Table 3:')
 print(table.astype(str).to_latex())
 
-# Fig. 8 left
+# Fig. 8 left (plot)
+plots.plot_CDF(dfs=[baseline_16, dfs[16]['p']['s'], dfs[16]['k']['s'], baseline_1, dfs[1]['p']['s'], dfs[1]['k']['s']],
+               labels=['MallobSat-16', 'p-PalRUP-16', 'k-PalRUP-16', 'MallobSat-1', 'p-PalRUP-1', 'k-PalRUP-1'],
+               line_styles=[':', '--', '-'],
+               colors=['tab:brown', 'tab:red', 'tab:orange', 'tab:purple', 'darkblue', 'tab:blue'],
+               xlim=300,
+               ylim=400,
+               figsize=[2.8, 3],
+               square=False,
+               show=SHOW,
+               filename='fullsolvingcdf-drup.pdf')
+
+gm_1 = baseline_1.rename(columns={'runtime_solve': 'runtime_baseline'}).merge(dfs[1]['k']['s'].rename(columns={'runtime_solve': 'runtime_logging'}), on=['instance_id', 'name', 'result'])
+gm_1 = gm_1[gm_1['result'].notnull()]
+gm_16 = baseline_16.rename(columns={'runtime_solve': 'runtime_baseline'}).merge(dfs[16]['k']['s'].rename(columns={'runtime_solve': 'runtime_logging'}), on=['instance_id', 'name', 'result'])
+gm_16 = gm_16[gm_16['result'].notnull()]
+print('gm proof logging overhead 1 node:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
+print('gm proof logging overhead 16 node:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
+gm_1 = gm_1[gm_1['runtime_logging'] > 2]
+gm_16 = gm_16[gm_16['runtime_logging'] > 2]
+print('gm proof logging overhead 1 node > 2s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
+print('gm proof logging overhead 16 node > 2s:',
+      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
+print()
+
+# Fig. 8 right (table)
+table_dfs = [baseline_1, dfs[1]['k']['s'], dfs[1]['p']['s'], baseline_16, dfs[16]['k']['s'], dfs[16]['p']['s']]
+table = pd.DataFrame({'Setup': ['1x48']*3 + ['16x48']*3,
+                      'Solver': ['MallobSat', 'k-PalRUP', 'p-PalRUP']*2})
+table['ALL #'] = [ len(df[df['result'].notnull()]) for df in table_dfs ]
+table['ALL PAR'] = [ round(par2(df)['ALL'], 1) for df in table_dfs ]
+table['SAT #'] = [ len(df[df['result'] == 'SATISFIABLE']) for df in table_dfs ]
+table['SAT PAR'] = [ round(par2(df)['SAT'], 1) for df in table_dfs ]
+table['UNSAT #'] = [ len(df[df['result'] == 'UNSATISFIABLE']) for df in table_dfs ]
+table['UNSAT PAR'] = [ round(par2(df)['UNSAT'], 1) for df in table_dfs ]
+print('Table in Fig. 8:')
+print(table.astype(str).to_latex())
+
+# Fig. 9 left
 df1 = dfs[1]['k']['s'][['instance_id', 'name', 'result', 'runtime_solve']].rename(columns={'runtime_solve': 'runtime_logging'})
 df16 = dfs[16]['k']['s'][['instance_id', 'name', 'result', 'runtime_solve']].rename(columns={'runtime_solve': 'runtime_logging'})
 
@@ -105,8 +146,7 @@ plots.plot_tight_square(dfs=[df1[df1['abs_overhead'] > 0], df16[df16['abs_overhe
              legend_outside=False,
              filename='pos_abs_overheads.pdf')
 
-# Fig 8 right
-
+# Fig 9 right
 tmp1 = dfs[1]['k']['c'][['instance_id', 'name', 'runtime_check']].rename(columns={'runtime_check': 'runtime_check_1node'})
 tmp2 = dfs[16]['k']['c'][['instance_id', 'name', 'runtime_check']].rename(columns={'runtime_check': 'runtime_check_16node'})
 df = tmp1.merge(tmp2, on=['instance_id', 'name'])
@@ -120,59 +160,6 @@ plots.plot_tight_square(dfs=[df],
                   ylabel='Elaboration time on 16 nodes in s',
                   legend_outside=False,
                   filename='conv_times.pdf')
-
-# Fig.9 left (plot)
-plots.plot_CDF(dfs=[baseline_16, dfs[16]['p']['s'], dfs[16]['k']['s'], baseline_1, dfs[1]['p']['s'], dfs[1]['k']['s']],
-               labels=['MallobSat-16', 'p-PalRUP-16', 'k-PalRUP-16', 'MallobSat-1', 'p-PalRUP-1', 'k-PalRUP-1'],
-               line_styles=[':', '--', '-'],
-               colors=['tab:brown', 'tab:red', 'tab:orange', 'tab:purple', 'darkblue', 'tab:blue'],
-               xlim=300,
-               ylim=400,
-               figsize=[2.8, 3],
-               square=False,
-               show=SHOW,
-               filename='fullsolvingcdf-drup.pdf')
-
-gm_1 = baseline_1.rename(columns={'runtime_solve': 'runtime_baseline'}).merge(dfs[1]['k']['s'].rename(columns={'runtime_solve': 'runtime_logging'}), on=['instance_id', 'name', 'result'])
-gm_1 = gm_1[gm_1['result'].notnull()]
-gm_16 = baseline_16.rename(columns={'runtime_solve': 'runtime_baseline'}).merge(dfs[16]['k']['s'].rename(columns={'runtime_solve': 'runtime_logging'}), on=['instance_id', 'name', 'result'])
-gm_16 = gm_16[gm_16['result'].notnull()]
-print('gm proof logging overhead 1 node:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
-print('gm proof logging overhead 16 node:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
-gm_1 = gm_1[gm_1['runtime_logging'] > 1]
-gm_16 = gm_16[gm_16['runtime_logging'] > 1]
-print('gm proof logging overhead 1 node > 1s:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
-print('gm proof logging overhead 16 node > 1s:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
-gm_1 = gm_1[gm_1['runtime_logging'] > 2]
-gm_16 = gm_16[gm_16['runtime_logging'] > 2]
-print('gm proof logging overhead 1 node > 2s:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
-print('gm proof logging overhead 16 node > 2s:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
-gm_1 = gm_1[gm_1['runtime_logging'] > 10]
-gm_16 = gm_16[gm_16['runtime_logging'] > 10]
-print('gm proof logging overhead 1 node > 10s:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_1['runtime_logging'], gm_1['runtime_baseline']) ]))
-print('gm proof logging overhead 16 node > 10s:',
-      stats.geometric_mean([ x/y for x,y in zip(gm_16['runtime_logging'], gm_16['runtime_baseline']) ]))
-print()
-
-# Fig. 9 right (table)
-table_dfs = [baseline_1, dfs[1]['k']['s'], dfs[1]['p']['s'], baseline_16, dfs[16]['k']['s'], dfs[16]['p']['s']]
-table = pd.DataFrame({'Setup': ['1x48']*3 + ['16x48']*3,
-                      'Solver': ['MallobSat', 'k-PalRUP', 'p-PalRUP']*2})
-table['ALL #'] = [ len(df[df['result'].notnull()]) for df in table_dfs ]
-table['ALL PAR'] = [ round(par2(df)['ALL'], 1) for df in table_dfs ]
-table['SAT #'] = [ len(df[df['result'] == 'SATISFIABLE']) for df in table_dfs ]
-table['SAT PAR'] = [ round(par2(df)['SAT'], 1) for df in table_dfs ]
-table['UNSAT #'] = [ len(df[df['result'] == 'UNSATISFIABLE']) for df in table_dfs ]
-table['UNSAT PAR'] = [ round(par2(df)['UNSAT'], 1) for df in table_dfs ]
-print('Table in Fig. 8:')
-print(table.astype(str).to_latex())
 
 # Fig. 10 (a)
 dfs_filtered_1node_k  = [ df[df['success_palrup'] ==  True] for df in [dfs[1]['k']['d']] ]
@@ -224,13 +211,11 @@ print('Table 4:')
 print(table.transpose().astype(str).to_latex())
 
 tmp = dfs_filtered_16node_k[3]
-tmp = tmp[tmp['runtime_solve'] > 1]
-print('gm runtime l 16x48 k-PalRUP > 1s :', round(stats.geometric_mean([ x/y for x,y in zip(tmp['runtime_check'], tmp['runtime_solve']) ]), 2))
 tmp = tmp[tmp['runtime_solve'] > 10]
 print('gm runtime l 16x48 k-PalRUP > 10s:', round(stats.geometric_mean([ x/y for x,y in zip(tmp['runtime_check'], tmp['runtime_solve']) ]), 2))
 
 
-# Fig. 11
+# Fig. 11 (left)
 drup_e2e_1node = dfs[1]['k']['d'][['instance_id', 'name', 'runtime_solve', 'runtime_check']]
 drup_e2e_1node['runtime_end2end'] = [ x+y for x,y in zip(drup_e2e_1node['runtime_solve'], drup_e2e_1node['runtime_check']) ]
 
@@ -259,8 +244,11 @@ plots.plot_CDF(dfs=[drup_e2e_16node, conv_e2e_16node, e2e_palrup_16, drup_e2e_1n
                xlim=900,
                xtick_distance=120,
                timeout_pos=300,
+               xlabel='Total running time in s',
+               ylabel='\\# inputs solved and checked in $\\leq t$',
                filename='end2end_runtimes_drup.pdf')
 
+# Fig. 11 (right)
 drup_e2e_1node_sat = dfs[1]['k']['s'][dfs[1]['k']['s']['result'] == 'SATISFIABLE']
 drup_e2e_1node_sat['runtime_end2end'] = drup_e2e_1node_sat['runtime_solve']
 drup_e2e_1node_sat = drup_e2e_1node_sat.merge(drup_e2e_1node, on=['instance_id', 'name', 'runtime_solve', 'runtime_end2end'], how='outer')
@@ -293,4 +281,6 @@ plots.plot_CDF(dfs=[drup_e2e_16node_sat, conv_e2e_16node_sat, e2e_palrup_16_sat,
                xlim=900,
                xtick_distance=120,
                timeout_pos=300,
+               xlabel='Total running time in s',
+               ylabel='\\# inputs solved and checked in $\\leq t$',
                filename='end2end_runtimes_drup_with_sat.pdf')
