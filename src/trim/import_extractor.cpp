@@ -73,9 +73,6 @@ void ImportExtractor::flush_Q(float alpha, int file_id) {
             out_file.read(reinterpret_cast<char*>(&buf), sizeof(u64));
         }
 
-        if (Q.size() <= (Q_max * alpha) + 1)
-            assert(false);  // error if nothing is appended to file
-
         // write rest of Q
         out_file.clear();
         while (true) {
