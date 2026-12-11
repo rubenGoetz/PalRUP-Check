@@ -158,7 +158,6 @@ void ImportExtractor::run() {
         switch (c) {
         case TRUSTED_CHK_CLS_DELETE:
             stats.nb_deleted++;
-            file_reader_read_vbl_sl(proof_fragment);    // skip id
             while (true) {    // skip hints
                 u64 hint = file_reader_read_vbl_sl(proof_fragment);
                 if (!hint)
@@ -186,6 +185,7 @@ void ImportExtractor::run() {
             // check hints
             while (true) {
                 // skip hints
+                //u64 hint = file_reader_read_vbl_sl(proof_fragment);
                 if (!file_reader_read_vbl_sl(proof_fragment))
                     break;
             }

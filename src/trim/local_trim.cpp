@@ -118,7 +118,7 @@ void ProofTrimmer::trim() {
     };
 
     // activate Watchdog
-    Watchdog herbert("Herbert");
+    Watchdog herbert("Herbert", 300);
 
     // Time trimming procedure
     TrimTimer trim_timer;
@@ -232,7 +232,6 @@ void ProofTrimmer::trim() {
                         break;
                     stats.marked_hints++;
                     auto insert_res = marked_clauses.insert({hint, MARK});
-                    auto value = insert_res.first.value();
                     if (insert_res.second) {
                         // ID was last used here and can thus be deleted
 
@@ -249,7 +248,7 @@ void ProofTrimmer::trim() {
                 }
 
                 // write delete line
-                if (delete_line.size() > 1) {
+                if (delete_line.size() > 2) {
                     delete_line.push_back('d');
                     write_delete_line();
                 }
