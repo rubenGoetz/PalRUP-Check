@@ -26,7 +26,7 @@ void options_init() {
     
     // local_checker
     options.merge_buffer_size = 4096 * 1024;
-    options.q_size = 2 * 4096;
+    options.q_size = 2 * 4096 * 100;
     options.q_alpha = .5;
 
     // local_trim
