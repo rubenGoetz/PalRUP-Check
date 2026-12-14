@@ -24,12 +24,12 @@ BackImpMerger::BackImpMerger(vector<string> file_paths, u64 capacity, int rank, 
 }
 
 pair<u64,int> BackImpMerger::next() {
-    if (_Q.size() <= 0)
-        return {0,0};
-
     u64 id;
     int i, count;
+    
     do {
+        if (_Q.empty())
+            return {0,0};
         id = _Q.top().first;
         i = _Q.top().second;
         count = 1;
