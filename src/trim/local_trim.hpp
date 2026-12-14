@@ -41,7 +41,8 @@ class ProofTrimmer {
     tsl::robin_map<u64, int> marked_clauses;
     u8* data_pointer;
     BackImpMerger importQ;
-    u64 last_importQ_id;
+    u64 last_importQ_id = (u64)-1;
+    u64 _current_id = (u64)-1;
 
     // Encode false as negative. (Works, since proof generation is using singed ids)
     bka::Config conf;

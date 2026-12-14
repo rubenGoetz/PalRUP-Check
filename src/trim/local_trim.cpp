@@ -31,8 +31,7 @@ ProofTrimmer::ProofTrimmer(std::string proof_path, std::string working_path, u64
             .build()),
     working_path(working_path),
     delete_line(std::vector<u8>(16, 0)),
-    write_buffer_cap(write_buffer_size),
-    last_importQ_id(-1)
+    write_buffer_cap(write_buffer_size)
     {   
         // calculate paths with queue.rank() == MPI-rank == Pal-id
         int sqrt = std::ceil(std::sqrt((double) queue.size()));
@@ -99,11 +98,11 @@ void ProofTrimmer::trim() {
         for (auto it = envelope.message.begin(); it != envelope.message.end(); it++) {
             if (*it >> 63) {    // clasue was not used
                 u64 id = -(*it);
+                if (id > _current_id)   // trimming has already processed clause
+                    continue;
                 auto mark = marked_clauses.find(id);
                 if (mark == marked_clauses.end())
                     marked_clauses.insert({id, -1});
-                    // If another pal used this clause, it might already be processed,
-                    // i.e. this mark will never be deleted. => TODO: fix
                 else
                     mark.value() -= 1;
             } else {    // clause was used
@@ -161,6 +160,7 @@ void ProofTrimmer::trim() {
 
             } case TRUSTED_CHK_CLS_PRODUCE: {
                 id = back_file_reader_decode_sl(proof_fragment, line_idx+1);
+                _current_id = id;
                 assert(id);
                 while (id <= last_importQ_id)
                     mark_next_import();
