@@ -98,7 +98,7 @@ void ProofTrimmer::trim() {
         for (auto it = envelope.message.begin(); it != envelope.message.end(); it++) {
             if (*it >> 63) {    // clasue was not used
                 u64 id = -(*it);
-                if (id > _current_id)   // trimming has already processed clause
+                if (id >= _last_processed_id)   // trimming has already processed clause
                     continue;
                 auto mark = marked_clauses.find(id);
                 if (mark == marked_clauses.end())
@@ -106,6 +106,8 @@ void ProofTrimmer::trim() {
                 else
                     mark.value() -= 1;
             } else {    // clause was used
+                if (*it >= _last_processed_id)   // trimming has already processed clause
+                    continue;
                 auto mark = marked_clauses.find(*it);
                 if (mark == marked_clauses.end())
                     marked_clauses.insert({*it, MARK});
@@ -122,6 +124,7 @@ void ProofTrimmer::trim() {
     TrimTimer trim_timer;
 
     u64 id;
+    char c;
     // trim local proof until done
     while (!back_file_reader_eof(proof_fragment) || !(proof_fragment->read_idx == 0)) {
         herbert.poke();
@@ -130,7 +133,8 @@ void ProofTrimmer::trim() {
         queue.flush_all_buffers();
         queue.poll_throttled(on_message);
         u64 line_idx = back_file_reader_get_start_line_idx(proof_fragment);
-        switch (back_file_reader_decode_char(proof_fragment, line_idx)) {
+        c = back_file_reader_decode_char(proof_fragment, line_idx);
+        switch (c) {
             case TRUSTED_CHK_CLS_DELETE:
                 // skip delete lines. deletes will be placed for new hints.
                 stats.skipped_delete_lines++;
@@ -160,7 +164,6 @@ void ProofTrimmer::trim() {
 
             } case TRUSTED_CHK_CLS_PRODUCE: {
                 id = back_file_reader_decode_sl(proof_fragment, line_idx+1);
-                _current_id = id;
                 assert(id);
                 while (id <= last_importQ_id)
                     mark_next_import();
@@ -265,6 +268,9 @@ void ProofTrimmer::trim() {
                 palrup_utils_log_err(palrup_utils_msgstr);
                 abort();
         }   // switch
+
+        if (c == TRUSTED_CHK_CLS_PRODUCE)
+            _last_processed_id = id;
 
         // finish line
         if (line_idx)
