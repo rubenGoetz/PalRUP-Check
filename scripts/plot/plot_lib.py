@@ -51,6 +51,7 @@ def plot_CDF(dfs, labels,
              xtick_distance=60,
              xlabel='Runtime $t$ in s',
              ylabel='\# solved instances in $\leq t$',
+             title='',
              timeout_pos=None,
              square=True,
              filename=None):
@@ -92,6 +93,7 @@ def plot_CDF(dfs, labels,
     
     plt.xlabel(xlabel)
     plt.ylabel(ylabel)
+    plt.title(title)
     plt.xticks(range(0, math.ceil(xmax+1), xtick_distance))
     plt.grid()
     plt.legend(labelspacing=legend_spacing)
