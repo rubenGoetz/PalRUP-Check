@@ -191,7 +191,9 @@ void ProofTrimmer::trim() {
                             u64 hint = back_file_reader_vbl_sl(proof_fragment);
                             if (hint == 0)
                                 break;
-                            marked_clauses.insert({hint, MARK});
+                            auto insert_res = marked_clauses.insert({hint, MARK});
+                            if (!insert_res.second)     // key already exists
+                                insert_res.first.value() = MARK;
                         }
 
                         expect_empty_clause = false;
