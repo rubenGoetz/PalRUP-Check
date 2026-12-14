@@ -83,8 +83,6 @@ u64 back_file_reader_ul(struct back_file_reader* bfr) {
         back_file_reader_fill(bfr);
     
     if (buffer->size < sizeof(u64)) {
-        LOG("buffer->size: %lu", buffer->size);
-        while(true);
         assert(false); // not enough bytes are left in file
         return -1;
     }
