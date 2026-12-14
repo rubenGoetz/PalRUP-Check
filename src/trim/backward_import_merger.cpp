@@ -5,47 +5,53 @@ extern "C" {
     #include <stdio.h>
 }
 
-BackImpMerger::BackImpMerger(vector<string> file_paths, u64 capacity) :
-    bfrs(vector<struct back_file_reader*>(0)),
-    Q(priority_queue<pair<u64,int>>()) {
+BackImpMerger::BackImpMerger(vector<string> file_paths, u64 capacity, int rank, int num_solvers) :
+    _rank(rank),
+    _num_solvers(num_solvers),
+    _bfrs(vector<struct back_file_reader*>(0)),
+    _Q(priority_queue<pair<u64,int>>()) {
     int i = 0;
     for (string file_path : file_paths) {
         FILE* file = fopen(file_path.c_str(), "rb");
         if (file) {
             struct back_file_reader* bfr = back_file_reader_init(file, capacity);
             if (!back_file_reader_empty(bfr)) {
-                bfrs.push_back(bfr);
-                Q.push({back_file_reader_ul(bfr), i++});
+                _bfrs.push_back(bfr);
+                _Q.push({back_file_reader_ul(bfr), i++});
             }
         }
     }
 }
 
 pair<u64,int> BackImpMerger::next() {
-    if (Q.size() <= 0)
+    if (_Q.size() <= 0)
         return {0,0};
 
-    u64 id = Q.top().first;
-    int i = Q.top().second;
-    int count = 1;
-    Q.pop();
+    u64 id;
+    int i, count;
+    do {
+        id = _Q.top().first;
+        i = _Q.top().second;
+        count = 1;
+        _Q.pop();
 
-    if (!back_file_reader_empty(bfrs[i]))
-        Q.push({back_file_reader_ul(bfrs[i]), i});
+        if (!back_file_reader_empty(_bfrs[i]))
+            _Q.push({back_file_reader_ul(_bfrs[i]), i});
 
-    while (Q.size() > 0 && Q.top().first == id) {
-        i = Q.top().second;
-        count++;
-        Q.pop();
-    
-        if (!back_file_reader_empty(bfrs[i]))
-            Q.push({back_file_reader_ul(bfrs[i]), i});
-    }
+        while (_Q.size() > 0 && _Q.top().first == id) {
+            i = _Q.top().second;
+            count++;
+            _Q.pop();
+        
+            if (!back_file_reader_empty(_bfrs[i]))
+                _Q.push({back_file_reader_ul(_bfrs[i]), i});
+        }
+    } while (id % _num_solvers != _rank);
 
     return {id, count};
 }
 
 void BackImpMerger::free_Q() {
-    for (auto bfr : bfrs)
+    for (auto bfr : _bfrs)
         back_file_reader_free(bfr);
 }

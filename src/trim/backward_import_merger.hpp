@@ -12,12 +12,14 @@ extern "C" {
 using namespace std;
 
 class BackImpMerger {
-    vector<struct back_file_reader*> bfrs;
-    priority_queue<pair<u64,int>> Q;
+    int _rank;
+    int _num_solvers;
+    vector<struct back_file_reader*> _bfrs;
+    priority_queue<pair<u64,int>> _Q;
 
-    public:
+public:
     BackImpMerger() = default;
-    BackImpMerger(vector<string> file_paths, u64 capacity);
+    BackImpMerger(vector<string> file_paths, u64 capacity, int rank, int num_solvers);
     ~BackImpMerger() = default;
 
     pair<u64,int> next();
