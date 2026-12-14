@@ -215,7 +215,7 @@ u64 back_file_reader_get_start_line_idx(struct back_file_reader* bfr) {
     // TODO: Mark lineendings with 00. The current format is not generally backward readable
     // 00 marks line ending. Assert, that reader starts at the end of the current line.
     assert(data[bfr->read_idx] == 0);
-    assert(data[bfr->read_idx - 1] == 0);
+    assert(bfr->read_idx > 0 ? data[bfr->read_idx - 1] == 0 : true);
 
     long idx = bfr->read_idx - 1;
     while (true) {       // skip line until next 0

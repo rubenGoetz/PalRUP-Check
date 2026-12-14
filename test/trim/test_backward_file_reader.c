@@ -103,13 +103,15 @@ static void test_back_file_reader_get_start_line_idx() {
 
     printf("   * check lines\n");
     u64 idx = back_file_reader_get_start_line_idx(bfr);
-    do_assert(idx == 53);
+    do_assert(idx == 56);
+    do_assert(back_file_reader_vbl_sl(bfr) == 0);
     do_assert(back_file_reader_vbl_sl(bfr) == 0);
     do_assert(back_file_reader_vbl_sl(bfr) == 371172);
     do_assert(back_file_reader_vbl_char(bfr) == 'd');
     
     idx = back_file_reader_get_start_line_idx(bfr);
-    do_assert(idx == 42);
+    do_assert(idx == 44);
+    do_assert(back_file_reader_vbl_int(bfr) == 0);
     do_assert(back_file_reader_vbl_int(bfr) == 0);
     do_assert(back_file_reader_vbl_int(bfr) == 146);
     do_assert(back_file_reader_vbl_int(bfr) == -31);
@@ -119,8 +121,9 @@ static void test_back_file_reader_get_start_line_idx() {
     do_assert(back_file_reader_vbl_char(bfr) == 'i');
 
     idx = back_file_reader_get_start_line_idx(bfr);
-    do_assert(idx == 21);
-    do_assert(back_file_reader_vbl_int(bfr) == 0);
+    do_assert(idx == 22);
+    do_assert(back_file_reader_vbl_sl(bfr) == 0);
+    do_assert(back_file_reader_vbl_sl(bfr) == 0);
     do_assert(back_file_reader_vbl_sl(bfr) == 92076);
     do_assert(back_file_reader_vbl_sl(bfr) == 365832);
     do_assert(back_file_reader_vbl_sl(bfr) == 371316);
@@ -132,7 +135,8 @@ static void test_back_file_reader_get_start_line_idx() {
 
     idx = back_file_reader_get_start_line_idx(bfr);
     do_assert(idx == 0);
-    do_assert(back_file_reader_vbl_int(bfr) == 0);
+    do_assert(back_file_reader_vbl_sl(bfr) == 0);
+    do_assert(back_file_reader_vbl_sl(bfr) == 0);
     do_assert(back_file_reader_vbl_sl(bfr) == 367800);
     do_assert(back_file_reader_vbl_sl(bfr) == 371448);
     do_assert(back_file_reader_vbl_sl(bfr) == 370908);
@@ -163,15 +167,15 @@ static void test_back_file_reader_skip_bytes() {
     struct back_file_reader* bfr = back_file_reader_init(f, 20);
 
     printf("   * skip bytes\n");
-    back_file_reader_skip_bytes(bfr, 5);
+    back_file_reader_skip_bytes(bfr, 6);
     do_assert(back_file_reader_vbl_sl(bfr) == 0);
-    back_file_reader_skip_bytes(bfr, 10);
+    back_file_reader_skip_bytes(bfr, 11);
     do_assert(back_file_reader_vbl_sl(bfr) == 0);
-    back_file_reader_skip_bytes(bfr, 15);
+    back_file_reader_skip_bytes(bfr, 16);
     do_assert(back_file_reader_vbl_sl(bfr) == 0);
     back_file_reader_skip_bytes(bfr, 4);
     do_assert(back_file_reader_vbl_sl(bfr) == 0);
-    back_file_reader_skip_bytes(bfr, 13);
+    back_file_reader_skip_bytes(bfr, 14);
     do_assert(back_file_reader_vbl_sl(bfr) == 0);
     back_file_reader_skip_bytes(bfr, 10);
     do_assert(back_file_reader_empty(bfr));
