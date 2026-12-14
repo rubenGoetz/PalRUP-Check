@@ -39,7 +39,7 @@ static void test_back_file_reader_vbl_sl() {
     printf("   * create test back_file_reader\n");
     struct back_file_reader* bfr = back_file_reader_init(f, 12);
     do_assert(bfr->buffer->size == 0);
-    do_assert(!bfr->eof);
+    do_assert(!back_file_reader_empty(bfr));
 
     printf("   * check read data\n");
     long expected[] = {-1, (long)pow(2, 62) - 1, -((long)pow(2, 62) - 1), 255, 1, 0, -127};
@@ -77,7 +77,7 @@ static void test_back_file_reader_vbl_int() {
     printf("   * create test back_file_reader\n");
     struct back_file_reader* bfr = back_file_reader_init(f, 7);
     do_assert(bfr->buffer->size == 0);
-    do_assert(!bfr->eof);
+    do_assert(!back_file_reader_empty(bfr));
 
     printf("   * check read data\n");
     long expected[] = {-1, (long)pow(2, 31) - 1, -((long)pow(2, 31) - 1), 255, 1, 0, -127};

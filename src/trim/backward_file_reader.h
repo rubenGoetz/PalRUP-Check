@@ -15,7 +15,6 @@
 struct back_file_reader {
     FILE* file;
     u64 read_idx;
-    bool eof;
     struct u8_vec* buffer;
 };
 

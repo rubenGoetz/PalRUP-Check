@@ -39,13 +39,20 @@ ProofTrimmer::ProofTrimmer(std::string proof_path, std::string working_path, u64
                         + std::to_string((int)(queue.rank() / sqrt)) + "/"
                         + std::to_string(queue.rank()) + "/out.palrup";
         std::string out_path = fragment_path + ".trim~";
+        std::string proxy_path = working_path + "/" 
+                                 + std::to_string((int)(queue.rank() / sqrt)) + "/"
+                                 + std::to_string(queue.rank()) + "/out.palrup_trim_proxy";
         out_file = fopen(out_path.c_str(), "wb");
 
         // open proof fragment
         FILE* fragment = fopen(fragment_path.c_str(), "rb");
         COND_ERR(!fragment, "Could not open fragment at %s", fragment_path.c_str());
         proof_fragment = back_file_reader_init(fragment, input_buffer_cap);
-        data_pointer = proof_fragment->buffer->data;
+
+        // open trim proxy
+        FILE* proxy = fopen(proxy_path.c_str(), "rb");
+        COND_ERR(!proxy, "Could not open trim proxy at %s", proxy_path.c_str());
+        trim_proxy = back_file_reader_init(proxy, input_buffer_cap);
 
         importQ = std::move(BackImpMerger(calc_input_paths(), input_buffer_cap, (int)queue.rank(), (int)queue.size()));
 
@@ -61,6 +68,7 @@ ProofTrimmer::~ProofTrimmer() {
     importQ.free_Q();
 
     back_file_reader_free(this->proof_fragment);
+    back_file_reader_free(this->trim_proxy);
     LOG(std::string(stats).c_str());
     LOG(std::string(WaitTimer::stats).c_str());
 }
@@ -143,6 +151,15 @@ void ProofTrimmer::trim() {
             case TRUSTED_CHK_CLS_IMPORT: {
                 id = back_file_reader_decode_sl(proof_fragment, line_idx+1);
                 assert(id);
+
+                auto import_mark = marked_imports.find(id);
+                if (import_mark == marked_imports.end()) {
+                    fetch_used_imports(id);
+                    import_mark = marked_imports.find(id);
+                    if (import_mark == marked_imports.end())
+                        break;      // import was never used
+                }
+
                 auto mark = marked_clauses.find(id);
                 if (mark != marked_clauses.end()) {
                     stats.kept_imp_lines++;
@@ -159,6 +176,8 @@ void ProofTrimmer::trim() {
                                                  on_message);
                 }
                 
+                marked_imports.erase(import_mark);
+
                 stats.messages_sent++;
                 break;
 
@@ -317,6 +336,17 @@ void ProofTrimmer::mark_next_import() {
         mark.value() += count;
     
     last_importQ_id = id;
+}
+
+void ProofTrimmer::fetch_used_imports(u64 id) {
+    if (back_file_reader_empty(trim_proxy))
+        return;
+    
+    u64 proxy_id;
+    do {
+        proxy_id = back_file_reader_ul(trim_proxy);
+        marked_imports.insert(proxy_id);
+    } while (proxy_id >= id && (!back_file_reader_empty(trim_proxy)));
 }
 
 void ProofTrimmer::write_line_backwards(u64 idx) {

@@ -6,6 +6,8 @@
 #include <fstream>
 #include <queue>
 
+#include "../../lib/tsl/robin_set.h"
+
 extern "C" {
     #include "../options.h"
 }
@@ -24,6 +26,7 @@ class ImportExtractor {
     vector<priority_queue<u64, vector<u64>, std::greater<u64>>> Qs;
     u64 Q_max;
     float Q_alpha;
+    tsl::robin_set<u64> marked_imports;
 
     struct import_extractor_stats {
         u64 nb_produced         = 0;

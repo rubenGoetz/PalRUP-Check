@@ -6,10 +6,10 @@
 #include <briefkasten/buffered_queue.hpp>
 #include <briefkasten/grid_indirection.hpp>
 #include <briefkasten/indirection.hpp>
-#include <briefkasten/noop_indirection.hpp>
 #include <briefkasten/queue_builder.hpp>
 
 #include "../../lib/tsl/robin_map.h"
+#include "../../lib/tsl/robin_set.h"
 #include "backward_import_merger.hpp"
 
 extern "C" {
@@ -25,6 +25,7 @@ class ProofTrimmer {
     std::string fragment_path;
     std::string working_path;
     struct back_file_reader* proof_fragment;
+    struct back_file_reader* trim_proxy;
     bool expect_empty_clause = false;
     u64 write_buffer_cap;       // std::vector does not guaratee an exact capacity after reserve()
     std::vector<u8> write_buffer;
@@ -39,7 +40,7 @@ class ProofTrimmer {
      * expected number of messages by the time the respective clause gets processed.
      */
     tsl::robin_map<u64, int> marked_clauses;
-    u8* data_pointer;
+    tsl::robin_set<u64> marked_imports;
     BackImpMerger importQ;
     u64 last_importQ_id = (u64)-1;
     u64 _last_processed_id = (u64)-1;
@@ -101,9 +102,9 @@ class ProofTrimmer {
         vector<char> get_unsat_core(int orig_clauses);
 
     private:
-        void parse_palrup_trim_import(std::string path);
         void mark_empty_clause(std::string unsat_found_path);
         void mark_next_import();
+        void fetch_used_imports(u64 id);
         void write_line_backwards(u64 idx);
         void write_delete_line();
         void reverse_outfile();

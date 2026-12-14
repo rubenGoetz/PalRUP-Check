@@ -164,7 +164,8 @@ void ImportExtractor::run() {
         
         case TRUSTED_CHK_CLS_IMPORT:
             stats.nb_imported++;
-            log_id(file_reader_read_vbl_sl(proof_fragment));
+            //log_id(file_reader_read_vbl_sl(proof_fragment));
+            marked_imports.insert(file_reader_read_vbl_sl(proof_fragment));
             while (true)    // skip lits
                 if (!file_reader_read_vbl_int(proof_fragment))
                     break;
@@ -182,9 +183,13 @@ void ImportExtractor::run() {
             // check hints
             while (true) {
                 // skip hints
-                //u64 hint = file_reader_read_vbl_sl(proof_fragment);
-                if (!file_reader_read_vbl_sl(proof_fragment))
-                    break;
+                u64 hint = file_reader_read_vbl_sl(proof_fragment);
+                if (!hint) break;
+                auto mark = marked_imports.find(hint);
+                if (mark != marked_imports.end()) {
+                    log_id(hint);
+                    marked_imports.erase(mark);
+                }
             }
             break;
 

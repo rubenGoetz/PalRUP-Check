@@ -11,7 +11,6 @@ struct back_file_reader* back_file_reader_init(FILE* file, u64 capacity) {
     struct back_file_reader* bfr = (struct back_file_reader*)palrup_utils_malloc(sizeof(struct back_file_reader));
     bfr->file = file;
     fseek(bfr->file, 0, SEEK_END);
-    bfr->eof = false;
     bfr->buffer = u8_vec_init(capacity);
     bfr->read_idx = 0;
 
@@ -55,7 +54,7 @@ bool back_file_reader_eof(struct back_file_reader* bfr) {
     return !ftell(bfr->file);
 }
 bool back_file_reader_empty(struct back_file_reader* bfr) {
-    return back_file_reader_eof(bfr) && !bfr->buffer->size;
+    return !bfr->buffer->size && back_file_reader_eof(bfr);
 }
 
 u64 back_file_reader_char(struct back_file_reader* bfr) {
@@ -84,6 +83,8 @@ u64 back_file_reader_ul(struct back_file_reader* bfr) {
         back_file_reader_fill(bfr);
     
     if (buffer->size < sizeof(u64)) {
+        LOG("buffer->size: %lu", buffer->size);
+        while(true);
         assert(false); // not enough bytes are left in file
         return -1;
     }
@@ -91,6 +92,7 @@ u64 back_file_reader_ul(struct back_file_reader* bfr) {
     bfr->read_idx -= sizeof(u64);
     buffer->size -= sizeof(u64);
     u64 ret;
+    // TODO: we dont have to copy this, right?
     memcpy(&ret, &(bfr->buffer->data[bfr->read_idx + 1]), sizeof(u64));
     return ret;
 }
