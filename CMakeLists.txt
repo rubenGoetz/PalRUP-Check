@@ -297,3 +297,10 @@ add_executable(test_import_extractor
 target_link_libraries(test_import_extractor test_utils)
 add_test(NAME Test_Import_Extractor
          COMMAND test_import_extractor)
+
+add_executable(test_local_trim
+               test/trim/test_local_trim.cpp)
+target_link_libraries(test_local_trim test_utils)
+add_dependencies(test_local_trim palrup_extract_imports palrup_redistribute_trim palrup_local_trim)
+add_test(NAME Test_Local_Trim
+         COMMAND test_local_trim)
