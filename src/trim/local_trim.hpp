@@ -40,6 +40,7 @@ class ProofTrimmer {
      * expected number of messages by the time the respective clause gets processed.
      */
     tsl::robin_map<u64, int> marked_clauses;
+    // TODO: merge marked_imports and repeatedly_marked_imports into one class
     /* Contains ids of imports that were used to derive clauses in the given fragment.
      * Imports that are not contained within this set can not be important, i.e., 
      * no message is necessary.
@@ -50,7 +51,13 @@ class ProofTrimmer {
      * We expect this to rarely happen and thus repeatedly_marked_imports to be mostly empty.
     */
     tsl::robin_map<u64, int> repeatedly_marked_imports;
+    /* Bookkeeps which imports were used in unmarked addition lines.
+     * This allows to map the marks in marked_imports to spezific import lines.
+     * This is only needed if a clause has been imported multiple times.
+    */
+    tsl::robin_set<u64> used_imports;
     BackImpMerger importQ;
+    u64 last_proxy_id = (u64)-1;
     u64 last_importQ_id = (u64)-1;
     u64 _last_processed_id = (u64)-1;
 
@@ -116,6 +123,7 @@ class ProofTrimmer {
         void mark_empty_clause(std::string unsat_found_path);
         void mark_next_import();
         void fetch_used_imports(u64 id);
+        void parse_unused_hints();
         void write_line_backwards(u64 idx);
         void write_delete_line();
         void reverse_outfile();

@@ -157,8 +157,10 @@ void ImportExtractor::run() {
             stats.nb_deleted++;
             while (true) {    // skip hints
                 u64 hint = file_reader_read_vbl_sl(proof_fragment);
-                if (!hint)
-                    break;
+                if (!hint) break;
+                auto mark = marked_imports.find(hint);
+                if (mark != marked_imports.end())
+                    marked_imports.erase(mark);     // erase unmark unused imports
             }
             break;
         
