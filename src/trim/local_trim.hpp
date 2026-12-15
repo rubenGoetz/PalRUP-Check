@@ -40,7 +40,16 @@ class ProofTrimmer {
      * expected number of messages by the time the respective clause gets processed.
      */
     tsl::robin_map<u64, int> marked_clauses;
+    /* Contains ids of imports that were used to derive clauses in the given fragment.
+     * Imports that are not contained within this set can not be important, i.e., 
+     * no message is necessary.
+     */
     tsl::robin_set<u64> marked_imports;
+    /* It is possible for a fragment to import the same clause n times.
+     * Such imports will have one mark in marked_imports and n-1 marks in repeatedly_marked_imports.
+     * We expect this to rarely happen and thus repeatedly_marked_imports to be mostly empty.
+    */
+    tsl::robin_map<u64, int> repeatedly_marked_imports;
     BackImpMerger importQ;
     u64 last_importQ_id = (u64)-1;
     u64 _last_processed_id = (u64)-1;
@@ -58,20 +67,21 @@ class ProofTrimmer {
 
     // TODO: cont. gathering stats
     struct local_trim_stats {
-        u64 read_lines              = 0;
-        u64 messages_received       = 0;
-        u64 messages_sent           = 0;
-        u64 skipped_imp_lines       = 0;
-        u64 kept_imp_lines          = 0;
-        u64 skipped_add_lines       = 0;
-        u64 kept_add_lines          = 0;
-        u64 skipped_delete_lines    = 0;
-        u64 written_delete_lines    = 0;
-        u64 marked_hints            = 0;
-        u64 marked_imports          = 0;
-        u64 write_buffer_flushes    = 0;
-        u64 polls_while_waiting     = 0;
-        u64 polls_after_finish      = 0;
+        u64 read_lines                  = 0;
+        u64 messages_received           = 0;
+        u64 messages_sent               = 0;
+        u64 skipped_imp_lines           = 0;
+        u64 kept_imp_lines              = 0;
+        u64 skipped_add_lines           = 0;
+        u64 kept_add_lines              = 0;
+        u64 skipped_delete_lines        = 0;
+        u64 written_delete_lines        = 0;
+        u64 marked_hints                = 0;
+        u64 marked_imports              = 0;
+        u64 repeatedly_imported_clauses = 0;
+        u64 write_buffer_flushes        = 0;
+        u64 polls_while_waiting         = 0;
+        u64 polls_after_finish          = 0;
 
         operator std::string() {
             return "local_trim_stats: "
@@ -86,6 +96,7 @@ class ProofTrimmer {
                     + "written_delete_lines:" + to_string(written_delete_lines) + " "
                     + "marked_hints:" + to_string(marked_hints) + " "
                     + "marked_imports:" + to_string(marked_imports) + " "
+                    + "repeatedly_imported_clauses:" + to_string(repeatedly_imported_clauses) + " "
                     + "write_buffer_flushes:" + to_string(write_buffer_flushes) + " "
                     + "polls_while_waiting:" + to_string(polls_while_waiting) + " "
                     + "polls_after_finish:" + to_string(polls_after_finish);

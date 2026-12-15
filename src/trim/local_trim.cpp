@@ -63,7 +63,7 @@ ProofTrimmer::ProofTrimmer(std::string proof_path, std::string working_path, u64
 ProofTrimmer::~ProofTrimmer() {
     palrup_utils_write_objs(write_buffer.data(), 1, write_buffer.size(), out_file);
     reverse_outfile();
-    fclose(out_file);
+    std::fclose(out_file);
     std::rename((fragment_path + ".trim~").c_str(), (fragment_path + ".trim").c_str());
     importQ.free_Q();
 
@@ -71,6 +71,9 @@ ProofTrimmer::~ProofTrimmer() {
     back_file_reader_free(this->trim_proxy);
     LOG(std::string(stats).c_str());
     LOG(std::string(WaitTimer::stats).c_str());
+
+    assert(marked_imports.empty());
+    assert(repeatedly_marked_imports.empty());
 }
 
 vector<char> ProofTrimmer::get_unsat_core(int orig_clauses) {
@@ -153,12 +156,22 @@ void ProofTrimmer::trim() {
                 assert(id);
 
                 auto import_mark = marked_imports.find(id);
-                if (import_mark == marked_imports.end()) {
-                    fetch_used_imports(id);
+                if (import_mark == marked_imports.end()) {      // id not marked
+                    fetch_used_imports(id);                     // make sure id will be in set if it should be
                     import_mark = marked_imports.find(id);
-                    if (import_mark == marked_imports.end())
+                    if (import_mark == marked_imports.end()) {  // id not marked for good
+                        stats.skipped_imp_lines++;
                         break;      // import was never used
+                    }
                 }
+                
+                auto rep_mark = repeatedly_marked_imports.find(id);
+                if (rep_mark != repeatedly_marked_imports.end()) {      // Clause was imported multiple times
+                    // keep mark in marked_import and decrease marks in repeatedly_marked_imports
+                    // to essentially 'move' one mark from repeatedly_marked_imports to marked_imports.
+                    if(--rep_mark.value() == 0)
+                        repeatedly_marked_imports.erase(rep_mark);
+                } else marked_imports.erase(import_mark);       // Clause is done
 
                 auto mark = marked_clauses.find(id);
                 if (mark != marked_clauses.end()) {
@@ -175,8 +188,6 @@ void ProofTrimmer::trim() {
                                                  id % queue.size(),
                                                  on_message);
                 }
-                
-                marked_imports.erase(import_mark);
 
                 stats.messages_sent++;
                 break;
@@ -339,12 +350,23 @@ void ProofTrimmer::mark_next_import() {
 }
 
 void ProofTrimmer::fetch_used_imports(u64 id) {
+    // TODO: bin seach backup with const size buffer in hashset
+
     if (back_file_reader_empty(trim_proxy))
         return;
     
     u64 proxy_id;
     do {
-        proxy_id = back_file_reader_ul(trim_proxy);
+        u64 id = back_file_reader_ul(trim_proxy);
+        if (proxy_id == id) {
+            // A clause can be imported multiple times
+            // We expect this to be highly unlikely however
+            auto insert_res = repeatedly_marked_imports.insert({id, 1});
+            if (!insert_res.second)     // key already exists
+                insert_res.first.value()++;
+            else stats.repeatedly_imported_clauses++;
+        }
+        proxy_id = id;
         marked_imports.insert(proxy_id);
     } while (proxy_id >= id && (!back_file_reader_empty(trim_proxy)));
 }
