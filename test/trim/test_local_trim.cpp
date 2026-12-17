@@ -239,7 +239,7 @@ static void test_repeated_import_first_used() {
 
 /* The following scenarios produce the proxy [11, 11, 13] for solver 0.
  * Reading the proxy backwards for the import of 13 also reads one entry of 11,
- * so the two entries of 11 are read in different calls of fetch_used_imports.
+ * so the two entries of 11 are read in different calls of fetch_proxy.
  * The repetition of 11 must still be detected.
  */
 

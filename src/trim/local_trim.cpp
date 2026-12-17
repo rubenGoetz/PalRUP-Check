@@ -32,7 +32,7 @@ ProofTrimmer::ProofTrimmer(std::string proof_path, std::string working_path, u64
     working_path(working_path),
     delete_line(std::vector<u8>(16, 0)),
     write_buffer_cap(write_buffer_size)
-    {   
+    {
         // calculate paths with queue.rank() == MPI-rank == Pal-id
         int sqrt = std::ceil(std::sqrt((double) queue.size()));
         fragment_path = proof_path + "/" 
@@ -72,8 +72,7 @@ ProofTrimmer::~ProofTrimmer() {
     LOG(std::string(stats).c_str());
     LOG(std::string(WaitTimer::stats).c_str());
 
-    assert(marked_imports.empty());
-    assert(repeatedly_marked_imports.empty());
+    assert(palrup_proxy.empty());
     // used_imports may contain some original clauses. We could filter them if we had their number.
     // This would also help with the unsat core calculations.
     //assert(used_imports.empty());
@@ -140,6 +139,7 @@ void ProofTrimmer::trim() {
     u64 id;
     char c;
     // trim local proof until done
+    // TODO: clean this mess up
     while (!back_file_reader_eof(proof_fragment) || !(proof_fragment->read_idx == 0)) {
         herbert.poke();
         stats.read_lines++;
@@ -158,45 +158,31 @@ void ProofTrimmer::trim() {
                 id = back_file_reader_decode_sl(proof_fragment, line_idx+1);
                 assert(id);
 
-                fetch_used_imports(id);
+                fetch_proxy(id);
                 auto mark = marked_clauses.find(id);
                 if (mark != marked_clauses.end()) {                 // clasue is marked
-                    assert(marked_imports.find(id) != marked_imports.end());
+                    assert(palrup_proxy.find(id));
+                    stats.kept_imp_lines++;
                     queue.post_message_blocking(id,                 // send "used" message
                                                 id % queue.size(),
                                                 on_message);
                     write_line_backwards(line_idx);
                     marked_clauses.erase(mark);
                     used_imports.erase(id);
-                    auto rep_mark = repeatedly_marked_imports.find(id);
-                    if (rep_mark != repeatedly_marked_imports.end()) {      // Clause was imported multiple times
-                        // keep mark in marked_import and decrease marks in repeatedly_marked_imports
-                        // to essentially 'move' one mark from repeatedly_marked_imports to marked_imports.
-                        if(--rep_mark.value() == 0)
-                            repeatedly_marked_imports.erase(rep_mark);
-                    } else marked_imports.erase(id);       // Clause is done
-                } else {
-                    stats.skipped_imp_lines++;                              // clasue is not marked
-                    auto import_mark = marked_imports.find(id);
-                    if (import_mark == marked_imports.end()) {      // import was never used
-                        assert(used_imports.find(id) == used_imports.end());
-                        break;
-                    } else {
+                    palrup_proxy.erase(id);
+                } else {                                            // clasue is not marked
+                    stats.skipped_imp_lines++;
+                    if (palrup_proxy.find(id)) {
                         auto used_mark = used_imports.find(id);
                         if (used_mark != used_imports.end()) {
                             queue.post_message_blocking(-id,                    // send "unused" message
                                                          id % queue.size(),
                                                          on_message);
                             used_imports.erase(used_mark);
-                            auto rep_mark = repeatedly_marked_imports.find(id);
-                            if (rep_mark != repeatedly_marked_imports.end()) {      // Clause was imported multiple times
-                                // keep mark in marked_import and decrease marks in repeatedly_marked_imports
-                                // to essentially 'move' one mark from repeatedly_marked_imports to marked_imports.
-                                if(--rep_mark.value() == 0)
-                                    repeatedly_marked_imports.erase(rep_mark);
-                            } else marked_imports.erase(id);       // Clause is done
+                            palrup_proxy.erase_last_found();
                         }
-                    }
+                    } else          // import was never used
+                        assert(used_imports.find(id) == used_imports.end());
                 }
 
                 break;
@@ -359,20 +345,13 @@ void ProofTrimmer::mark_next_import() {
     last_importQ_id = id;
 }
 
-void ProofTrimmer::fetch_used_imports(const u64 id) {
-    // TODO: bin seach backup with const size buffer in hashset
+void ProofTrimmer::fetch_proxy(const u64 id) {
+    // TODO: bin seach backup with const size buffer in multiset
     while (last_proxy_id >= id && (!back_file_reader_empty(trim_proxy))) {
         u64 tmp_id = back_file_reader_ul(trim_proxy);
-        if (last_proxy_id == tmp_id) {
-            // A clause can be imported multiple times
-            // We expect this to be highly unlikely however
-            auto insert_res = repeatedly_marked_imports.insert({tmp_id, 1});
-            if (!insert_res.second)     // key already exists
-                insert_res.first.value()++;
-            else stats.repeatedly_imported_clauses++;
-        }
+        if (!tmp_id) continue;
         last_proxy_id = tmp_id;
-        marked_imports.insert(last_proxy_id);
+        palrup_proxy.insert(last_proxy_id);
     }
 }
 
@@ -491,4 +470,77 @@ void ProofTrimmer::reverse_outfile() {
     palrup_utils_write_objs(write_buffer_rev.data(), sizeof(u8), overlap_size, out_file_rev);
 
     fclose(out_file_rev);
+}
+
+
+// TODO: everything about this is broken
+// Overwriting entries with 0 corrupts the file order and thus successive calls
+// to the binary search. We could just leave it in. This will result in 
+// a never deleted entry in the hashtable down the line. A degraded
+// hashset needs a file search for every entry down the line. But we 
+// assume an external search to be extremely rare...
+bool ProofTrimmer::external_bin_search(u64 id, struct back_file_reader* bfr) {
+    // This might be a problem with the file reader buffer.
+    // TODO: assert bfr to have capacity of 8n
+    if (back_file_reader_empty(bfr))
+        return false;
+
+    if (bfr->buffer->size == 0)
+        back_file_reader_fill(bfr);
+
+    if (*((u64*)bfr->buffer->data) <= id) {
+        // TODO: bin search?
+        u64* data_ptr = (u64*)bfr->buffer->data;
+        u64* end_ptr = (u64*)(bfr->buffer->data + bfr->read_idx);
+        while (data_ptr < end_ptr)
+            if (*data_ptr++ == id) {
+                *(--data_ptr) = 0;
+                return true;
+            }
+        return false;
+    }
+
+    // search in file
+    FILE* proxy_file = bfr->file;
+    if (ftell(proxy_file) == 0 )
+        return false;
+    long start = 0, orig_end = ftell(proxy_file), end = orig_end - sizeof(id);
+    assert(end % sizeof(id) == 0);
+
+    assert(end >= start);
+    while (end >= start) {
+        if (end - start <= 16 * sizeof(id)) {    // linear scan for basecase of <= 16 entries
+            fseek(proxy_file, start, SEEK_SET);
+            while (start <= end) {
+                u64 tmp = palrup_utils_read_ul(proxy_file);
+                if (tmp == id) {
+                    // replace id with 0 and reset file
+                    fseek(proxy_file, -sizeof(id), SEEK_CUR);
+                    palrup_utils_write_ul(0, proxy_file);
+                    fseek(proxy_file, orig_end, SEEK_SET);
+                    return true;
+                }
+                start += sizeof(id);
+            }
+
+            // id not found
+            fseek(proxy_file, orig_end, SEEK_SET);
+            return false;
+        } else {
+            long mid = (start + end) / 2;
+            mid = mid - (mid % sizeof(id));
+            fseek(proxy_file, mid, SEEK_SET);
+            u64 tmp = palrup_utils_read_ul(proxy_file);
+            if (tmp == id) {
+                fseek(proxy_file, -sizeof(id), SEEK_CUR);
+                start = end = mid;
+                // basecase will do the rest
+            } else if (tmp > id) end = mid - sizeof(id);
+            else start = mid + sizeof(id);
+        }
+    }
+
+    assert(false);      // should never be reached
+    fseek(proxy_file, 0, orig_end);
+    return false;
 }

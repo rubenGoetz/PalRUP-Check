@@ -304,3 +304,9 @@ target_link_libraries(test_local_trim test_utils)
 add_dependencies(test_local_trim palrup_extract_imports palrup_redistribute_trim palrup_local_trim)
 add_test(NAME Test_Local_Trim
          COMMAND test_local_trim)
+
+add_executable(test_two_layer_multi_set
+               test/trim/test_two_layer_multi_set.cpp)
+target_link_libraries(test_two_layer_multi_set test_utils)
+add_test(NAME Test_Two_Layer_Multi_Set
+         COMMAND test_two_layer_multi_set)

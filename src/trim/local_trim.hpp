@@ -11,6 +11,7 @@
 #include "../../lib/tsl/robin_map.h"
 #include "../../lib/tsl/robin_set.h"
 #include "backward_import_merger.hpp"
+#include "two_layer_multi_set.hpp"
 
 extern "C" {
     #include "backward_file_reader.h"
@@ -40,19 +41,14 @@ class ProofTrimmer {
      * expected number of messages by the time the respective clause gets processed.
      */
     tsl::robin_map<u64, int> marked_clauses;
-    // TODO: merge marked_imports and repeatedly_marked_imports into one class
     /* Contains ids of imports that were used to derive clauses in the given fragment.
      * Imports that are not contained within this set can not be important, i.e., 
-     * no message is necessary.
+     * no message is necessary. TODO: Has max size of marked_imports_max_size and falls back to
+     * external binary search if necessary.
      */
-    tsl::robin_set<u64> marked_imports;
-    /* It is possible for a fragment to import the same clause n times.
-     * Such imports will have one mark in marked_imports and n-1 marks in repeatedly_marked_imports.
-     * We expect this to rarely happen and thus repeatedly_marked_imports to be mostly empty.
-    */
-    tsl::robin_map<u64, int> repeatedly_marked_imports;
+    TwoLayerMultiSet<u64> palrup_proxy;
     /* Bookkeeps which imports were used in unmarked addition lines.
-     * This allows to map the marks in marked_imports to spezific import lines.
+     * This allows to map the marks in palrup_proxy to spezific import lines.
      * This is only needed if a clause has been imported multiple times.
     */
     tsl::robin_set<u64> used_imports;
@@ -122,10 +118,11 @@ class ProofTrimmer {
     private:
         void mark_empty_clause(std::string unsat_found_path);
         void mark_next_import();
-        void fetch_used_imports(u64 id);
+        void fetch_proxy(u64 id);
         void parse_unused_hints();
         void write_line_backwards(u64 idx);
         void write_delete_line();
         void reverse_outfile();
+        bool external_bin_search(u64 id, struct back_file_reader* bfr);
         vector<string> calc_input_paths();
 };
