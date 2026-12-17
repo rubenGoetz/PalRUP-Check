@@ -70,6 +70,7 @@ class ProofTrimmer {
 
     // TODO: cont. gathering stats
     struct local_trim_stats {
+        // Counters
         u64 read_lines                  = 0;
         u64 messages_received           = 0;
         u64 messages_sent               = 0;
@@ -85,24 +86,34 @@ class ProofTrimmer {
         u64 write_buffer_flushes        = 0;
         u64 polls_while_waiting         = 0;
         u64 polls_after_finish          = 0;
+        u64 marked_clauses_inserts      = 0;
+        u64 used_imports_inserts        = 0;
+
+        // Meta statisics
+        //u64 marked_clauses_max_size     = 0;
+        u64 marked_clauses_max_buckets  = 0;
 
         operator std::string() {
-            return "local_trim_stats: "
-                      "read_lines:" + to_string(read_lines) + " "
-                    + "messages_received:" + to_string(messages_received) + " "
-                    + "messages_sent:" + to_string(messages_sent) + " "
-                    + "skipped_imp_lines:" + to_string(skipped_imp_lines) + " "
-                    + "kept_imp_lines:" + to_string(kept_imp_lines) + " "
-                    + "skipped_add_lines:" + to_string(skipped_add_lines) + " "
-                    + "kept_add_lines:" + to_string(kept_add_lines) + " "
-                    + "skipped_delete_lines:" + to_string(skipped_delete_lines) + " "
-                    + "written_delete_lines:" + to_string(written_delete_lines) + " "
-                    + "marked_hints:" + to_string(marked_hints) + " "
-                    + "marked_imports:" + to_string(marked_imports) + " "
-                    + "repeatedly_imported_clauses:" + to_string(repeatedly_imported_clauses) + " "
-                    + "write_buffer_flushes:" + to_string(write_buffer_flushes) + " "
-                    + "polls_while_waiting:" + to_string(polls_while_waiting) + " "
-                    + "polls_after_finish:" + to_string(polls_after_finish);
+            return "local_trim_stats:"
+                      " read_lines:" + std::to_string(read_lines)
+                    + " messages_received:" + std::to_string(messages_received)
+                    + " messages_sent:" + std::to_string(messages_sent)
+                    + " skipped_imp_lines:" + std::to_string(skipped_imp_lines)
+                    + " kept_imp_lines:" + std::to_string(kept_imp_lines)
+                    + " skipped_add_lines:" + std::to_string(skipped_add_lines)
+                    + " kept_add_lines:" + std::to_string(kept_add_lines)
+                    + " skipped_delete_lines:" + std::to_string(skipped_delete_lines)
+                    + " written_delete_lines:" + std::to_string(written_delete_lines)
+                    + " marked_hints:" + std::to_string(marked_hints)
+                    + " marked_imports:" + std::to_string(marked_imports)
+                    + " repeatedly_imported_clauses:" + std::to_string(repeatedly_imported_clauses)
+                    + " write_buffer_flushes:" + std::to_string(write_buffer_flushes)
+                    + " polls_while_waiting:" + std::to_string(polls_while_waiting)
+                    + " polls_after_finish:" + std::to_string(polls_after_finish)
+                    + " marked_clauses_inserts:" + std::to_string(marked_clauses_inserts)
+                    + " used_imports_inserts:" + std::to_string(used_imports_inserts)
+                    //+ " marked_clauses_max_size:" + std::to_string(marked_clauses_max_size)
+                    + " marked_clauses_max_buckets:" + std::to_string(marked_clauses_max_buckets);
         }
     } stats;
 

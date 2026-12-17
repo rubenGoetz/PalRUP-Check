@@ -31,7 +31,8 @@ ProofTrimmer::ProofTrimmer(std::string proof_path, std::string working_path, u64
             .build()),
     working_path(working_path),
     delete_line(std::vector<u8>(16, 0)),
-    write_buffer_cap(write_buffer_size)
+    write_buffer_cap(write_buffer_size),
+    palrup_proxy("palrup_proxy")
     {
         // calculate paths with queue.rank() == MPI-rank == Pal-id
         int sqrt = std::ceil(std::sqrt((double) queue.size()));
@@ -71,6 +72,7 @@ ProofTrimmer::~ProofTrimmer() {
     back_file_reader_free(this->trim_proxy);
     LOG(std::string(stats).c_str());
     LOG(std::string(WaitTimer::stats).c_str());
+    LOG(std::string(palrup_proxy.stats()).c_str());
 
     assert(palrup_proxy.empty());
     // used_imports may contain some original clauses. We could filter them if we had their number.
@@ -113,28 +115,29 @@ void ProofTrimmer::trim() {
                 u64 id = -(*it);
                 if (id >= _last_processed_id)   // trimming has already processed clause
                     continue;
-                auto mark = marked_clauses.find(id);
-                if (mark == marked_clauses.end())
-                    marked_clauses.insert({id, -1});
-                else
-                    mark.value() -= 1;
+                auto res = marked_clauses.insert({id, -1});
+                stats.marked_clauses_inserts++;
+                if (!res.second)     // key already exists
+                    res.first.value() -= 1;
             } else {    // clause was used
                 if (*it >= _last_processed_id)   // trimming has already processed clause
                     continue;
-                auto mark = marked_clauses.find(*it);
-                if (mark == marked_clauses.end())
-                    marked_clauses.insert({*it, MARK});
-                else
-                    mark.value() = MARK;
+
+                auto res = marked_clauses.insert({*it, MARK});
+                stats.marked_clauses_inserts++;
+                if (!res.second)     // key already exists
+                    res.first.value() = MARK;
             }
         }
+        if (marked_clauses.bucket_count() > stats.marked_clauses_max_buckets)
+            stats.marked_clauses_max_buckets = marked_clauses.bucket_count();
     };
 
     // activate Watchdog
     Watchdog herbert("Herbert", 300);
 
     // Time trimming procedure
-    TrimTimer trim_timer;
+    LabeledTimer trim_timer("Trimming");
 
     u64 id;
     char c;
@@ -167,7 +170,7 @@ void ProofTrimmer::trim() {
                                                 id % queue.size(),
                                                 on_message);
                     write_line_backwards(line_idx);
-                    marked_clauses.erase(mark);
+                    marked_clauses.erase_fast(mark);
                     used_imports.erase(id);
                     palrup_proxy.erase(id);
                 } else {                                            // clasue is not marked
@@ -178,7 +181,7 @@ void ProofTrimmer::trim() {
                             queue.post_message_blocking(-id,                    // send "unused" message
                                                          id % queue.size(),
                                                          on_message);
-                            used_imports.erase(used_mark);
+                            used_imports.erase_fast(used_mark);
                             palrup_proxy.erase_last_found();
                         }
                     } else          // import was never used
@@ -220,9 +223,12 @@ void ProofTrimmer::trim() {
                             if (hint == 0)
                                 break;
                             auto insert_res = marked_clauses.insert({hint, MARK});
+                            stats.marked_clauses_inserts++;
                             if (!insert_res.second)     // key already exists
                                 insert_res.first.value() = MARK;
                         }
+                        if (marked_clauses.bucket_count() > stats.marked_clauses_max_buckets)
+                            stats.marked_clauses_max_buckets = marked_clauses.bucket_count();
 
                         expect_empty_clause = false;
                     } else parse_unused_hints();
@@ -249,7 +255,7 @@ void ProofTrimmer::trim() {
 
                 // Clause was marked by self or other pal
                 stats.kept_add_lines++;
-                marked_clauses.erase(mark);
+                marked_clauses.erase_fast(mark);
                 u64 hint_idx = proof_fragment->read_idx;
 
                 // mark hints
@@ -262,6 +268,7 @@ void ProofTrimmer::trim() {
                         break;
                     stats.marked_hints++;
                     auto insert_res = marked_clauses.insert({hint, MARK});
+                    stats.marked_clauses_inserts++;
                     if (insert_res.second) {
                         // ID was last used here and can thus be deleted
 
@@ -276,6 +283,8 @@ void ProofTrimmer::trim() {
                         insert_res.first.value() = MARK;
                     }
                 }
+                if (marked_clauses.bucket_count() > stats.marked_clauses_max_buckets)
+                    stats.marked_clauses_max_buckets = marked_clauses.bucket_count();
 
                 // write delete line
                 if (delete_line.size() > 2) {
@@ -336,11 +345,12 @@ void ProofTrimmer::mark_next_import() {
         return;
     }
 
-    auto mark = marked_clauses.find(id);
-    if (mark == marked_clauses.end()) {
-        marked_clauses.insert({id, count});
-    } else
-        mark.value() += count;
+    auto res = marked_clauses.insert({id, count});
+    stats.marked_clauses_inserts++;
+    if (!res.second)     // key already exists
+        res.first.value() += count;
+    else if (marked_clauses.bucket_count() > stats.marked_clauses_max_buckets)
+        stats.marked_clauses_max_buckets = marked_clauses.bucket_count();
     
     last_importQ_id = id;
 }
@@ -366,6 +376,7 @@ void ProofTrimmer::parse_unused_hints() {
         if (hint % queue.size() == queue.rank())
             continue;   // not an imported clause
         used_imports.insert(hint);
+        stats.used_imports_inserts++;
     }
     proof_fragment->read_idx = hint_idx;
 }
@@ -416,6 +427,7 @@ void ProofTrimmer::write_delete_line() {
 }
 
 void ProofTrimmer::reverse_outfile() {
+    LabeledTimer rev_timer("Reverse_outfile");
     // (re)open file streams unbuffered
     fclose(out_file);
     out_file = fopen((fragment_path + ".trim~").c_str(), "rb+");

@@ -48,10 +48,13 @@ public:
 
 WaitTimer::WaitStats WaitTimer::stats;
 
-class TrimTimer : Timer {
+class LabeledTimer : Timer {
+    const std::string _label;
+
 public:
-    ~TrimTimer() {
+    LabeledTimer(const std::string label = "LabeledTimer") : _label(label) {};
+    ~LabeledTimer() {
         std::chrono::duration<double> runtime = std::chrono::system_clock::now() - _start;
-        LOG("Trimming took %f s", runtime.count());
+        LOG("%s took %f s", _label.c_str(), runtime.count());
     };
 };

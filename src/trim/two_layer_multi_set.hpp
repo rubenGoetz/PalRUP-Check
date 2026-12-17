@@ -17,6 +17,7 @@ extern "C" {
 // in the second layer hash map. The hashmap stores (ID, n-1) pairs.
 template<typename T = u64>
 class TwoLayerMultiSet {
+    const std::string _label;
     tsl::robin_set<T> _first_layer_set;
     tsl::robin_map<T, unsigned> _second_layer_map;
     tsl::robin_set<T>::iterator _last_found;
@@ -24,17 +25,33 @@ class TwoLayerMultiSet {
     bool _last_found_valid = false;
     #endif
 
-    struct two_layer_set_stats {
-        u64 repeated_inserts = 0;
+    struct two_layer_multi_set_stats {
+        u64 inserts                 = 0;
+        u64 repeated_inserts        = 0;
+        u64 deletions               = 0;
+        u64 last_found_deletions    = 0;
+        u64 look_ups                = 0;
+        u64 empty_checks            = 0;
 
         operator std::string() {
-            return "two_layer_set_stats: "
-                   "repeated_inserts:" + std::to_string(repeated_inserts);
+            return _label + "_stats:"
+                     " inserts:" + std::to_string(inserts)
+                   + " repeated_inserts:" + std::to_string(repeated_inserts)
+                   + " deletions:" + std::to_string(deletions)
+                   + " last_found_deletions:" + std::to_string(last_found_deletions)
+                   + " look_ups:" + std::to_string(look_ups)
+                   + " empty_checks:" + std::to_string(empty_checks);
         };
-    } stats;
+
+        void set_label(const std::string label) { _label = label; };
+        std::string get_label() const { return _label; };
+
+        private:
+            std::string _label = "two_layer_multi_set";
+    } _stats;
 
 public:
-    TwoLayerMultiSet() = default;
+    TwoLayerMultiSet(const std::string label = "two_layer_multi_set") : _label(label) { _stats.set_label(_label); };
     ~TwoLayerMultiSet() = default;
 
     // Add an element to the set.
@@ -44,6 +61,7 @@ public:
         #endif
         auto res = _first_layer_set.insert(elem);
         if (!res.second) insert_repeated(elem);
+        _stats.inserts++;
     };
 
     // Add an element that is known to already exists in the set.
@@ -55,7 +73,7 @@ public:
         auto res = _second_layer_map.insert({elem, 1});
         if (!res.second)
             res.first.value()++;
-        stats.repeated_inserts++;
+        _stats.repeated_inserts++;
     };
 
     // Erase an element from the set
@@ -65,6 +83,7 @@ public:
             _first_layer_set.erase(elem);
         else if (--res.value() == 0)
             _second_layer_map.erase_fast(res);
+        _stats.deletions++;
     };
 
     // Check whether an element is in the set.
@@ -80,6 +99,7 @@ public:
         _last_found_valid = false;
         #endif
         assert(_second_layer_map.find(elem) == _second_layer_map.end());
+        _stats.look_ups++;
         return false;
     };
 
@@ -93,9 +113,11 @@ public:
             _first_layer_set.erase_fast(_last_found);
         else if (--res.value() == 0)
             _second_layer_map.erase_fast(res);
+        _stats.last_found_deletions++;
     };
 
     bool empty() {
+        _stats.empty_checks++;
         #ifndef NDEBUG
         bool res = _first_layer_set.empty();
         if (res) assert(_second_layer_map.empty());
@@ -104,5 +126,7 @@ public:
         return _first_layer_set.empty();
         #endif
     };
+
+    struct two_layer_multi_set_stats& stats() { return _stats; };
 
 };
