@@ -278,6 +278,12 @@ target_link_libraries(test_backward_file_reader test_utils)
 add_test(NAME Test_Backward_File_Reader
          COMMAND test_backward_file_reader)
 
+add_executable(test_backward_fragment_reader
+               test/trim/test_backward_fragment_reader.cpp)
+target_link_libraries(test_backward_fragment_reader test_utils)
+add_test(NAME Test_Backward_Fragment_Reader
+         COMMAND test_backward_fragment_reader)
+
 add_executable(test_backward_import_merger
                src/trim/backward_import_merger.cpp
                src/trim/backward_file_reader.c

@@ -59,8 +59,11 @@ size_t palrup_utils_calc_root_ceil(u64 num_solvers);
         snprintf(palrup_utils_msgstr, MSG_LEN, __VA_ARGS__); \
         palrup_utils_log_err(palrup_utils_msgstr);  \
     } while (0)
+#define ERROR(...) do { \
+        LOG_ERR(__VA_ARGS__); fflush(stdout); abort();  \
+    } while (0)
 #define COND_ERR(COND, ...) do {   \
-        if (COND) { LOG_ERR(__VA_ARGS__); exit(1); } \
+        if (COND) { ERROR(__VA_ARGS__); } \
     } while (0)
 #define LOG_WARN(...) do {   \
         snprintf(palrup_utils_msgstr, MSG_LEN, __VA_ARGS__); \
